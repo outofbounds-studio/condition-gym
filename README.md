@@ -47,11 +47,19 @@ Do not rename `data-transition-*` or `data-barba-*` attributes.
 
 `condition.css` includes the [Osmo scaling system](https://osmo.supply/): `--size-container` and `--size-font` with a **1440px desktop** artboard and **390px mobile** artboard. Container scaling stops at **992px / 768px / 480px** breakpoints (991px / 767px / 479px max-width queries), matching Osmo’s starter kit.
 
-**Headings** — use the Osmo root: `font-size: calc(var(--size-font))` on the scaling layer, with larger display sizes expressed as multiples of `var(--size-font)` (or `em` from that base) so headlines track viewport width.
+**Headings** — Webflow classes `h1` / `h2` use `font-size: calc(var(--size-font))`. Role size is `--size-unit` on the heading (not a multiple of the 16px root):
 
-**Body copy** — keep about **18px** (or `1.125rem`) in Webflow. Do **not** set body to `var(--size-font)`; body size is not tied to the Osmo root the same way as headings.
+| Class | Role | `--size-unit` desktop | `--size-unit` ≤767px |
+| --- | --- | --- | --- |
+| `h1 is-home` | Home H1 | 96 | 44 |
+| `h1` | Inner-page hero | 72 | 44 |
+| `h2` | Section | 52 | 32 |
 
-**Buttons, gutters, nav** — use **fixed px** (e.g. 18px mobile gutter, 40px desktop gutter). Do not use `em` on buttons or horizontal gutters so controls and spacing stay stable while headlines scale.
+`condition.css` sets those `--size-unit` values on the classes. For a one-off size, add a Designer custom property `--size-unit` on that heading (it overrides the class).
+
+**Body copy** — class `body`: Archivo Light **18px**, line-height 1.5. Do **not** set body to `var(--size-font)`.
+
+**Buttons, gutters, nav** — use **fixed px** (e.g. 18px mobile gutter, 40px desktop gutter). Do not scale buttons or 40/18 padding with `--size-font`.
 
 ### Design tokens (`:root`)
 

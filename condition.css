@@ -77,3 +77,24 @@ html body [data-transition-shutter],
     --size-container-max: 479px;
   }
 }
+
+/* Heading roles — Webflow classes cannot set --size-unit via the style API */
+.h1 {
+  --size-unit: 72; /* inner-page hero */
+}
+.h1.is-home {
+  --size-unit: 96; /* Home H1 */
+}
+.h2 {
+  --size-unit: 52; /* section */
+}
+
+@media screen and (max-width: 767px) {
+  .h1,
+  .h1.is-home {
+    --size-unit: 44; /* mobile H1 */
+  }
+  .h2 {
+    --size-unit: 32; /* mobile section */
+  }
+}
