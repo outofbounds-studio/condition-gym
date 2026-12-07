@@ -141,7 +141,6 @@ html body .nav_bar,
   margin-inline: auto;
   padding: calc(20px - 6px * var(--nav-progress))
     calc(30px - 6px * var(--nav-progress));
-  border-radius: 999px;
   background-color: var(--nav-glass);
   border: 1px solid rgba(244, 242, 238, 0.1);
   backdrop-filter: blur(var(--nav-blur));
