@@ -1,31 +1,36 @@
+html body .transition,
+html body [data-transition-wrap],
 .transition,
 [data-transition-wrap] {
+  position: fixed !important;
+  inset: 0;
   z-index: 9999;
   pointer-events: none;
-  position: fixed;
-  inset: 0;
   overflow: clip;
   isolation: isolate;
   transform: translateZ(0);
 }
 
+html body .transition__panel,
+html body [data-transition-panel],
 .transition__panel,
 [data-transition-panel] {
-  opacity: 0;
-  flex-flow: column;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  opacity: 0;
   display: flex;
-  position: absolute;
-  top: 0;
-  left: 0;
+  flex-flow: column;
 }
 
+html body .transition__shutter,
+html body [data-transition-shutter],
 .transition__shutter,
 [data-transition-shutter] {
   background-color: #0b0c0c;
   width: 100%;
   height: 100%;
-  flex: 1 1 0;
+  flex: 1;
   min-height: 0;
 }
