@@ -15,6 +15,9 @@
   const TRANSITION_DURATION = 0.5;
   const SHUTTER_STAGGER_AMOUNT = 0.3;
   const SCROLL_OFFSET = 200;
+  const NAV_ST_ID = "condition-nav-condense";
+  const NAV_CONDENSE_START = 48;
+  const NAV_CONDENSE_DISTANCE = 96;
 
   const hasLenis = typeof window.Lenis !== "undefined";
   const hasScrollTrigger = typeof window.ScrollTrigger !== "undefined";
@@ -162,19 +165,17 @@
       wheelMultiplier: 1.25,
     });
 
-    if (hasScrollTrigger) {
-      lenis.on("scroll", ({ scroll, direction }) => {
-        ScrollTrigger.update();
-        updateScrollStart(scroll);
+    lenis.on("scroll", ({ scroll, direction }) => {
+      if (hasScrollTrigger) ScrollTrigger.update();
+      updateScrollStart(scroll);
 
-        let d = null;
-        if (scroll > SCROLL_OFFSET) {
-          if (direction === 1) d = "down";
-          else if (direction === -1) d = "up";
-        }
-        if (d) updateScrollDirection(d);
-      });
-    }
+      let d = null;
+      if (scroll > SCROLL_OFFSET) {
+        if (direction === 1) d = "down";
+        else if (direction === -1) d = "up";
+      }
+      if (d) updateScrollDirection(d);
+    });
 
     gsap.ticker.add((time) => {
       lenis.raf(time * 1000);
@@ -201,14 +202,116 @@
 
   function killAllScrollTriggers() {
     if (hasScrollTrigger) {
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+      ScrollTrigger.getAll().forEach((trigger) => {
+        if (trigger.vars.id === NAV_ST_ID) return;
+        trigger.kill();
+      });
     }
+  }
+
+  function getNav() {
+    return document.querySelector("[data-nav]");
+  }
+
+  function closeNavChrome() {
+    document.querySelectorAll("[data-nav]").forEach((nav) => {
+      nav.setAttribute("data-nav-open", "false");
+      nav.setAttribute("data-nav-location", "false");
+      nav
+        .querySelectorAll("[data-nav-toggle], [data-nav-location-toggle]")
+        .forEach((btn) => {
+          btn.setAttribute("aria-expanded", "false");
+        });
+    });
+  }
+
+  function initNavCondense() {
+    const nav = getNav();
+    if (!nav) return;
+
+    if (!hasScrollTrigger) return;
+
+    const existing = ScrollTrigger.getById(NAV_ST_ID);
+    if (existing) return;
+
+    nav.setAttribute("data-nav-st", "true");
+
+    const applyProgress = (progress) => {
+      nav.style.setProperty("--nav-progress", String(progress));
+      nav.setAttribute(
+        "data-nav-condensed",
+        progress > 0.5 ? "true" : "false"
+      );
+    };
+
+    if (getReducedMotion()) {
+      ScrollTrigger.create({
+        id: NAV_ST_ID,
+        start: NAV_CONDENSE_START,
+        end: NAV_CONDENSE_START + 1,
+        onEnter: () => applyProgress(1),
+        onLeaveBack: () => applyProgress(0),
+      });
+      applyProgress(window.scrollY > NAV_CONDENSE_START ? 1 : 0);
+      return;
+    }
+
+    ScrollTrigger.create({
+      id: NAV_ST_ID,
+      start: NAV_CONDENSE_START,
+      end: NAV_CONDENSE_START + NAV_CONDENSE_DISTANCE,
+      scrub: 0.45,
+      onUpdate(self) {
+        applyProgress(self.progress);
+      },
+      onRefresh(self) {
+        applyProgress(self.progress);
+      },
+    });
+  }
+
+  function initNavChrome() {
+    const nav = getNav();
+    if (!nav || nav.dataset.navBound === "true") return;
+    nav.dataset.navBound = "true";
+
+    const toggle = nav.querySelector("[data-nav-toggle]");
+    toggle?.addEventListener("click", (event) => {
+      event.preventDefault();
+      const open = nav.getAttribute("data-nav-open") === "true";
+      nav.setAttribute("data-nav-open", open ? "false" : "true");
+      toggle.setAttribute("aria-expanded", open ? "false" : "true");
+      if (!open) {
+        nav.setAttribute("data-nav-location", "false");
+      }
+    });
+
+    const locationToggle = nav.querySelector("[data-nav-location-toggle]");
+    locationToggle?.addEventListener("click", (event) => {
+      event.preventDefault();
+      const open = nav.getAttribute("data-nav-location") === "true";
+      nav.setAttribute("data-nav-location", open ? "false" : "true");
+      locationToggle.setAttribute("aria-expanded", open ? "false" : "true");
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!nav.contains(event.target)) {
+        nav.setAttribute("data-nav-location", "false");
+        locationToggle?.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  function initNav() {
+    initNavChrome();
+    initNavCondense();
   }
 
   function initOnceFunctions() {
     initLenis();
     if (onceFunctionsInitialized) return;
     onceFunctionsInitialized = true;
+    initNav();
     features.once?.(nextPage);
   }
 
@@ -468,6 +571,7 @@
       });
 
       stopLenis();
+      closeNavChrome();
       initBeforeEnterFunctions(data.next.container);
       applyThemeFrom(data.next.container);
       resetWebflow();

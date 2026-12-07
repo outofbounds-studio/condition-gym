@@ -98,3 +98,294 @@ html body [data-transition-shutter],
     --size-unit: 32; /* mobile section */
   }
 }
+
+/* ------------------------- Sitewide glass navbar ----------------------------- */
+/* Rest: full width inside --nav-gutter. Condensed: --nav-condensed-max (1320). */
+:root {
+  --nav-gutter: 40px;
+  --nav-gutter-mobile: 18px;
+  --nav-condensed-max: 1320px;
+  --nav-inset-top: 10px;
+  --nav-glass: rgba(11, 12, 12, 0.55);
+  --nav-blur: 22px;
+  --nav-progress: 0;
+}
+
+html body .nav,
+.nav {
+  --nav-progress: 0;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  padding: var(--nav-inset-top) var(--nav-gutter) 0;
+  pointer-events: none;
+}
+
+html body .nav_bar,
+.nav_bar {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: calc(
+    (100% * (1 - var(--nav-progress))) +
+      (var(--nav-condensed-max) * var(--nav-progress))
+  );
+  margin-inline: auto;
+  padding: calc(20px - 6px * var(--nav-progress))
+    calc(30px - 6px * var(--nav-progress));
+  border-radius: 999px;
+  background-color: var(--nav-glass);
+  border: 1px solid rgba(244, 242, 238, 0.1);
+  backdrop-filter: blur(var(--nav-blur));
+  -webkit-backdrop-filter: blur(var(--nav-blur));
+  box-shadow: none;
+}
+
+.nav:not([data-nav-st="true"]) .nav_bar {
+  transition: max-width 0.6s cubic-bezier(0.625, 0.05, 0, 1),
+    padding 0.6s cubic-bezier(0.625, 0.05, 0, 1);
+}
+
+.nav[data-scrolling-started="true"]:not([data-nav-st="true"]) {
+  --nav-progress: 1;
+}
+
+html body .nav_brand,
+.nav_brand {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex: 0 0 auto;
+}
+
+html body .nav_wordmark,
+.nav_wordmark {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--color-bone);
+  white-space: nowrap;
+}
+
+html body .nav_location,
+.nav_location {
+  position: relative;
+}
+
+html body .nav_location-btn,
+.nav_location-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(244, 242, 238, 0.05);
+  color: var(--color-bone);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+html body .nav_chevron,
+.nav_chevron {
+  width: 10px;
+  height: 6px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.nav[data-nav-location="true"] .nav_chevron {
+  transform: rotate(180deg);
+}
+
+html body .nav_location-list,
+.nav_location-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  padding: 8px;
+  border-radius: 16px;
+  background-color: var(--nav-glass);
+  border: 1px solid rgba(244, 242, 238, 0.1);
+  backdrop-filter: blur(var(--nav-blur));
+  -webkit-backdrop-filter: blur(var(--nav-blur));
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: none;
+}
+
+.nav[data-nav-location="true"] .nav_location-list {
+  display: flex;
+}
+
+html body .nav_location-link,
+.nav_location-link {
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--color-bone);
+  white-space: nowrap;
+}
+
+html body .nav_location-link.is-active,
+html body .nav_location-link[aria-current="page"],
+html body .nav_location-link.w--current,
+.nav_location-link.is-active,
+.nav_location-link[aria-current="page"],
+.nav_location-link.w--current {
+  color: var(--color-teal);
+}
+
+html body .nav_collapse,
+.nav_collapse {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 28px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+html body .nav_links,
+.nav_links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  flex: 1 1 auto;
+}
+
+html body .nav_link,
+.nav_link {
+  padding: 4px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--color-bone);
+  white-space: nowrap;
+}
+
+html body .nav_link.is-active,
+html body .nav_link[aria-current="page"],
+html body .nav_link.w--current,
+.nav_link.is-active,
+.nav_link[aria-current="page"],
+.nav_link.w--current {
+  color: var(--color-teal);
+}
+
+html body .nav_actions,
+.nav_actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
+html body .nav_toggle,
+.nav_toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(244, 242, 238, 0.2);
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+html body .nav_toggle-bar,
+.nav_toggle-bar {
+  display: block;
+  width: 14px;
+  height: 1px;
+  background: var(--color-bone);
+}
+
+@media screen and (max-width: 991px) {
+  html body .nav,
+  .nav {
+    padding: var(--nav-inset-top) var(--nav-gutter-mobile) 0;
+  }
+
+  html body .nav_toggle,
+  .nav_toggle {
+    display: inline-flex;
+  }
+
+  html body .nav_collapse,
+  .nav_collapse {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 18px;
+    border-radius: 24px;
+    background-color: var(--nav-glass);
+    border: 1px solid rgba(244, 242, 238, 0.1);
+    backdrop-filter: blur(var(--nav-blur));
+    -webkit-backdrop-filter: blur(var(--nav-blur));
+    box-shadow: none;
+  }
+
+  .nav[data-nav-open="true"] .nav_collapse {
+    display: flex;
+  }
+
+  html body .nav_links,
+  .nav_links {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  html body .nav_actions,
+  .nav_actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav:not([data-nav-st="true"]) .nav_bar {
+    transition: none;
+  }
+}

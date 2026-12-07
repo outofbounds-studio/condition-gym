@@ -7,17 +7,20 @@ Hosted assets for the Condition Gym Webflow site (Barba + Lenis + Osmo shutter t
 ### Project settings → Custom code → Head
 
 ```html
+<link rel="stylesheet" href="https://unpkg.com/lenis@1.3.17/dist/lenis.css">
 <link rel="stylesheet" href="https://outofbounds-studio.github.io/condition-gym/condition.css">
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.1/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.1/dist/ScrollTrigger.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.1/dist/CustomEase.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.1/dist/lenis.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@barba/core@2.10.3/dist/barba.umd.min.js"></script>
 ```
 
 ### Project settings → Custom code → Footer
 
+`ScrollTrigger` must load after `gsap.min.js` and **before** `condition.js`.
+
 ```html
+<script src="https://cdn.jsdelivr.net/npm/@barba/core@2.10.3/dist/barba.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.17/dist/lenis.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/CustomEase.min.js"></script>
 <script src="https://outofbounds-studio.github.io/condition-gym/condition.js"></script>
 ```
 
@@ -42,6 +45,17 @@ Hosted assets for the Condition Gym Webflow site (Barba + Lenis + Osmo shutter t
 ```
 
 Do not rename `data-transition-*` or `data-barba-*` attributes.
+
+Persistent navbar (Webflow component **Navbar**) is a sibling of `main[data-barba=container]`, outside the Barba container. Links use `data-barba-update`. Condensed width is a CSS custom property:
+
+| Token | Default | What it does |
+| --- | --- | --- |
+| `--nav-condensed-max` | `1320px` | Max width of the glass bar after scroll (The Gym overlay) |
+| `--nav-gutter` | `40px` | Desktop inset at rest |
+| `--nav-gutter-mobile` | `18px` | Mobile inset |
+| `--nav-progress` | `0–1` | Driven by GSAP ScrollTrigger; do not set by hand |
+
+To tweak the 1320px condensed width: change `--nav-condensed-max` in `condition.css` `:root` (or a Designer embed). Motion is Osmo-style ScrollTrigger (`condition-nav-condense`); Barba does not re-bind it.
 
 ## Typography & scaling (Osmo)
 
