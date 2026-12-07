@@ -34,3 +34,46 @@ html body [data-transition-shutter],
   flex: 1;
   min-height: 0;
 }
+
+/* ------------------------- Scaling System by Osmo [https://osmo.supply/] ----- */
+/* Desktop — artboard 1440 */
+:root {
+  --color-ink: #0b0c0c;
+  --color-bone: #f4f2ee;
+  --color-teal: #6cc8c0;
+  --font-body: Archivo, sans-serif;
+  --font-mono: "DM Mono", monospace;
+  --size-unit: 16; /* design base for --size-font; Condition body stays ~18px in Webflow */
+  --size-container-ideal: 1440; /* screen-size in design - no px */
+  --size-container-min: 992px;
+  --size-container-max: 1920px;
+  --size-container: clamp(var(--size-container-min), 100vw, var(--size-container-max));
+  --size-font: calc(var(--size-container) / (var(--size-container-ideal) / var(--size-unit)));
+}
+
+/* Tablet — breakpoint 992 */
+@media screen and (max-width: 991px) {
+  :root {
+    --size-container-ideal: 834; /* screen-size in design - no px */
+    --size-container-min: 768px;
+    --size-container-max: 991px;
+  }
+}
+
+/* Mobile landscape — breakpoint 768 */
+@media screen and (max-width: 767px) {
+  :root {
+    --size-container-ideal: 390; /* mobile artboard - no px */
+    --size-container-min: 480px;
+    --size-container-max: 767px;
+  }
+}
+
+/* Mobile portrait — breakpoint 480 */
+@media screen and (max-width: 479px) {
+  :root {
+    --size-container-ideal: 390; /* mobile artboard - no px */
+    --size-container-min: 0px;
+    --size-container-max: 479px;
+  }
+}
