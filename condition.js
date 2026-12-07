@@ -1,0 +1,556 @@
+/**
+ * Condition Gym — Osmo Barba boilerplate + shutter page transition
+ */
+
+(function () {
+  "use strict";
+
+  const SHUTTER_AMOUNT = {
+    desktop: 10,
+    tablet: 10,
+    mobileLandscape: 10,
+    mobile: 10,
+  };
+
+  const TRANSITION_DURATION = 0.5;
+  const SHUTTER_STAGGER_AMOUNT = 0.3;
+  const SCROLL_OFFSET = 200;
+
+  const hasLenis = typeof window.Lenis !== "undefined";
+  const hasScrollTrigger = typeof window.ScrollTrigger !== "undefined";
+
+  let lenis = null;
+  let onceFunctionsInitialized = false;
+  let nextPage = document;
+
+  const features = {
+    once: null,
+    beforeEnter: null,
+    afterEnter: null,
+  };
+
+  const reducedMotionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let reducedMotion = reducedMotionMq.matches;
+
+  function getReducedMotion() {
+    return reducedMotion;
+  }
+
+  reducedMotionMq.addEventListener?.("change", (e) => {
+    reducedMotion = e.matches;
+  });
+
+  function getTransitionElements() {
+    const transitionWrap = document.querySelector("[data-transition-wrap]");
+    if (!transitionWrap) return {};
+
+    const transitionPanel = transitionWrap.querySelector("[data-transition-panel]");
+  return {
+      transitionWrap,
+      transitionPanel,
+    };
+  }
+
+  function createShutter() {
+    const el = document.createElement("div");
+    el.setAttribute("data-transition-shutter", "");
+    el.className = "transition__shutter";
+    return el;
+  }
+
+  function generateShutters(panel) {
+    if (!panel) return;
+
+    const width = window.innerWidth;
+    const isLandscape = window.innerWidth > window.innerHeight;
+    let shutterAmount = SHUTTER_AMOUNT.desktop;
+
+    if (width <= 479) {
+      shutterAmount = SHUTTER_AMOUNT.mobile;
+    } else if (width <= 767) {
+      shutterAmount = isLandscape
+        ? SHUTTER_AMOUNT.mobileLandscape
+        : SHUTTER_AMOUNT.mobile;
+    } else if (width <= 991) {
+      shutterAmount = SHUTTER_AMOUNT.tablet;
+    }
+
+    const shutters = panel.querySelectorAll("[data-transition-shutter]");
+    if (shutters.length === shutterAmount) return;
+
+    const template = shutters[0] || createShutter();
+    const frag = document.createDocumentFragment();
+
+    for (let i = 0; i < shutterAmount; i++) {
+      frag.appendChild(
+        i === 0 && shutters.length === 0 ? template : template.cloneNode(true)
+      );
+    }
+
+    panel.replaceChildren(frag);
+  }
+
+  function resetPage(container) {
+    window.scrollTo(0, 0);
+
+    gsap.set(container, { clearProps: "all" });
+
+    if (hasLenis && lenis) {
+      lenis.resize();
+      lenis.start();
+    }
+  }
+
+  function scrollToTop() {
+    window.scrollTo(0, 0);
+
+    if (hasLenis && lenis) {
+      lenis.scrollTo(0, { immediate: true, force: true, lock: true });
+    }
+  }
+
+  function resetWebflow() {
+    if (window.Webflow && window.Webflow.require) {
+      window.Webflow.destroy();
+      window.Webflow.ready();
+      window.Webflow.require("ix2")?.init();
+    }
+  }
+
+  function applyThemeFrom(container) {
+    const THEME_CONFIG = {
+      light: { nav: "dark", transition: "light" },
+      dark: { nav: "light", transition: "dark" },
+    };
+
+    const pageTheme = container?.dataset?.pageTheme || "light";
+    const config = THEME_CONFIG[pageTheme] || THEME_CONFIG.light;
+
+    document.body.dataset.pageTheme = pageTheme;
+
+    const transitionEl = document.querySelector("[data-theme-transition]");
+    if (transitionEl) {
+      transitionEl.dataset.themeTransition = config.transition;
+    }
+
+    const nav = document.querySelector("[data-theme-nav]");
+    if (nav) {
+      nav.dataset.themeNav = config.nav;
+    }
+  }
+
+  function updateScrollDirection(direction) {
+    document.querySelectorAll("[data-scrolling-direction]").forEach((el) => {
+      el.setAttribute("data-scrolling-direction", direction);
+    });
+  }
+
+  function updateScrollStart(scroll) {
+    const value = scroll > SCROLL_OFFSET ? "true" : "false";
+    document.querySelectorAll("[data-scrolling-started]").forEach((el) => {
+      el.setAttribute("data-scrolling-started", value);
+    });
+  }
+
+  function initLenis() {
+    if (lenis || !hasLenis) return;
+
+    lenis = new Lenis({
+      lerp: 0.165,
+      wheelMultiplier: 1.25,
+    });
+
+    if (hasScrollTrigger) {
+      lenis.on("scroll", ({ scroll, direction }) => {
+        ScrollTrigger.update();
+        updateScrollStart(scroll);
+
+        let d = null;
+        if (scroll > SCROLL_OFFSET) {
+          if (direction === 1) d = "down";
+          else if (direction === -1) d = "up";
+        }
+        if (d) updateScrollDirection(d);
+      });
+    }
+
+    gsap.ticker.add((time) => {
+      lenis.raf(time * 1000);
+    });
+
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  function startLenis() {
+    lenis?.start?.();
+  }
+
+  function stopLenis() {
+    lenis?.stop?.();
+  }
+
+  function updateLenis() {
+    lenis?.resize?.();
+  }
+
+  function refreshScrollTrigger() {
+    if (hasScrollTrigger) ScrollTrigger.refresh();
+  }
+
+  function killAllScrollTriggers() {
+    if (hasScrollTrigger) {
+      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+    }
+  }
+
+  function initOnceFunctions() {
+    initLenis();
+    if (onceFunctionsInitialized) return;
+    onceFunctionsInitialized = true;
+    features.once?.(nextPage);
+  }
+
+  function initBeforeEnterFunctions(next) {
+    nextPage = next || document;
+    features.beforeEnter?.(nextPage);
+  }
+
+  function initAfterEnterFunctions(next) {
+    nextPage = next || document;
+    features.afterEnter?.(nextPage);
+    if (hasLenis) updateLenis();
+    if (hasScrollTrigger) refreshScrollTrigger();
+  }
+
+  /**
+   * PAGE TRANSITIONS — shutter
+   */
+
+  function runPageOnceAnimation(next) {
+    const { transitionPanel } = getTransitionElements();
+    if (!transitionPanel) {
+      const tl = gsap.timeline();
+      tl.call(() => resetPage(next));
+      return tl;
+    }
+
+    generateShutters(transitionPanel);
+    const allShutters = transitionPanel.querySelectorAll("[data-transition-shutter]");
+    const totalCoverDuration = TRANSITION_DURATION + SHUTTER_STAGGER_AMOUNT;
+    const tl = gsap.timeline();
+
+    if (getReducedMotion()) {
+      tl.call(() => resetPage(next));
+      return tl;
+    }
+
+    tl.set(
+      transitionPanel,
+      {
+        opacity: 1,
+        pointerEvents: "none",
+      },
+      0
+    );
+
+    tl.set(
+      allShutters,
+      {
+        scaleY: 1.02,
+        yPercent: 0,
+        clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
+      },
+      0
+    );
+
+    tl.set(next, { autoAlpha: 0 }, 0);
+
+    tl.set(next, { autoAlpha: 1 }, 0.01);
+
+    tl.to(
+      allShutters,
+      {
+        duration: TRANSITION_DURATION * 1.5,
+        ease: "expo.out",
+        clipPath: "polygon(0% 0%, 100% 0%, 100% -2%, 0% -2%)",
+        yPercent: -50,
+        stagger: {
+          amount: SHUTTER_STAGGER_AMOUNT,
+          from: "end",
+        },
+        overwrite: "auto",
+      },
+      0
+    );
+
+    tl.from(
+      next,
+      {
+        ease: "expo.out",
+        y: "20vh",
+        duration: totalCoverDuration,
+      },
+      0
+    );
+
+    tl.add("pageReady");
+    tl.call(() => resetPage(next), null, "pageReady");
+
+    return tl;
+  }
+
+  function runPageLeaveAnimation(current, next) {
+    const { transitionPanel } = getTransitionElements();
+    const tl = gsap.timeline({
+      onComplete: () => {
+        current.remove();
+      },
+    });
+
+    if (!transitionPanel) {
+      tl.set(current, { autoAlpha: 0 });
+      return tl;
+    }
+
+    generateShutters(transitionPanel);
+    const allShutters = transitionPanel.querySelectorAll("[data-transition-shutter]");
+
+    if (getReducedMotion()) {
+      return tl.set(current, { autoAlpha: 0 });
+    }
+
+    tl.set(
+      transitionPanel,
+      {
+        opacity: 1,
+        pointerEvents: "none",
+      },
+      0
+    );
+
+    tl.set(
+      allShutters,
+      {
+        scaleY: 1.02,
+        yPercent: 50,
+        clipPath: "polygon(0% 100%, 100% 100%, 100% 100%, 0% 100%)",
+      },
+      0
+    );
+
+    tl.set(next, { autoAlpha: 0 }, 0);
+
+    tl.to(
+      allShutters,
+      {
+        duration: TRANSITION_DURATION,
+        ease: "power3.in",
+        yPercent: 0,
+        clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
+        stagger: {
+          amount: SHUTTER_STAGGER_AMOUNT,
+          from: "end",
+        },
+      },
+      0
+    );
+
+    tl.fromTo(
+      current,
+      { y: "0vh" },
+      {
+        y: "-15vh",
+        ease: "power3.in",
+        duration: TRANSITION_DURATION * 1.5,
+      },
+      0
+    );
+
+    return tl;
+  }
+
+  function runPageEnterAnimation(next) {
+    const { transitionPanel } = getTransitionElements();
+    const tl = gsap.timeline();
+    const totalCoverDuration = TRANSITION_DURATION + SHUTTER_STAGGER_AMOUNT;
+
+    if (!transitionPanel) {
+      tl.set(next, { autoAlpha: 1 });
+      tl.add("pageReady");
+      tl.call(() => resetPage(next), null, "pageReady");
+      return new Promise((resolve) => {
+        tl.call(resolve, null, "pageReady");
+      });
+    }
+
+    const allShutters = transitionPanel.querySelectorAll("[data-transition-shutter]");
+
+    if (getReducedMotion()) {
+      tl.set(next, { autoAlpha: 1 });
+      tl.add("pageReady");
+      tl.call(() => resetPage(next), null, "pageReady");
+      return new Promise((resolve) => {
+        tl.call(resolve, null, "pageReady");
+      });
+    }
+
+    tl.call(scrollToTop, null, 0);
+
+    tl.set(next, { autoAlpha: 1 }, 0);
+
+    tl.to(
+      allShutters,
+      {
+        duration: TRANSITION_DURATION * 1.5,
+        ease: "expo.out",
+        clipPath: "polygon(0% 0%, 100% 0%, 100% -2%, 0% -2%)",
+        yPercent: -50,
+        stagger: {
+          amount: SHUTTER_STAGGER_AMOUNT,
+          from: "end",
+        },
+        overwrite: "auto",
+      },
+      0
+    );
+
+    tl.from(
+      next,
+      {
+        ease: "expo.out",
+        y: "20vh",
+        duration: totalCoverDuration,
+      },
+      0
+    );
+
+    tl.add("pageReady");
+    tl.call(() => resetPage(next), null, "pageReady");
+
+    return new Promise((resolve) => {
+      tl.call(resolve, null, "pageReady");
+    });
+  }
+
+  function initBarbaNavUpdate(data) {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = data.next.html.trim();
+
+    const nextNodes = tpl.content.querySelectorAll("[data-barba-update]");
+    const currentNodes = document.querySelectorAll("nav [data-barba-update]");
+
+    currentNodes.forEach((curr, index) => {
+      const next = nextNodes[index];
+      if (!next) return;
+
+      const newStatus = next.getAttribute("aria-current");
+      if (newStatus !== null) {
+        curr.setAttribute("aria-current", newStatus);
+      } else {
+        curr.removeAttribute("aria-current");
+      }
+
+      curr.setAttribute("class", next.getAttribute("class") || "");
+    });
+  }
+
+  function initBarba() {
+    barba.hooks.beforeEnter((data) => {
+      gsap.set(data.next.container, {
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+      });
+
+      stopLenis();
+      initBeforeEnterFunctions(data.next.container);
+      applyThemeFrom(data.next.container);
+      resetWebflow();
+    });
+
+    barba.hooks.afterLeave(() => {
+      killAllScrollTriggers();
+    });
+
+    barba.hooks.enter((data) => {
+      initBarbaNavUpdate(data);
+    });
+
+    barba.hooks.afterEnter((data) => {
+      initAfterEnterFunctions(data.next.container);
+
+      if (hasLenis) {
+        updateLenis();
+        startLenis();
+      }
+
+      if (hasScrollTrigger) {
+        refreshScrollTrigger();
+      }
+    });
+
+    barba.init({
+      debug: true,
+      timeout: 7000,
+      preventRunning: true,
+      transitions: [
+        {
+          name: "default",
+          sync: true,
+
+          async once(data) {
+            initOnceFunctions();
+            return runPageOnceAnimation(data.next.container);
+          },
+
+          async leave(data) {
+            return runPageLeaveAnimation(
+              data.current.container,
+              data.next.container
+            );
+          },
+
+          async enter(data) {
+            return runPageEnterAnimation(data.next.container);
+          },
+        },
+      ],
+    });
+  }
+
+  function initGSAP() {
+    gsap.registerPlugin(ScrollTrigger, CustomEase);
+    CustomEase.create("osmo", "0.625, 0.05, 0, 1");
+    gsap.defaults({
+      duration: 0.6,
+      ease: "osmo",
+    });
+
+    if (hasScrollTrigger) {
+      ScrollTrigger.defaults({ markers: false });
+    }
+  }
+
+  function init() {
+    if (typeof barba === "undefined" || typeof gsap === "undefined") return;
+
+    if ("scrollRestoration" in history) {
+      history.scrollRestoration = "manual";
+    }
+
+    initGSAP();
+    initBarba();
+
+    window.addEventListener("resize", () => {
+      updateLenis();
+      refreshScrollTrigger();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
