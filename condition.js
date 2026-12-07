@@ -44,8 +44,10 @@
     const transitionWrap = document.querySelector("[data-transition-wrap]");
     if (!transitionWrap) return {};
 
-    const transitionPanel = transitionWrap.querySelector("[data-transition-panel]");
-  return {
+    const transitionPanel =
+      transitionWrap.querySelector("[data-transition-panel]") ?? transitionWrap;
+
+    return {
       transitionWrap,
       transitionPanel,
     };
@@ -396,7 +398,9 @@
 
     tl.call(scrollToTop, null, 0);
 
-    tl.set(next, { autoAlpha: 1 }, 0);
+    tl.add("startEnter", totalCoverDuration);
+
+    tl.set(next, { autoAlpha: 1 }, "startEnter");
 
     tl.to(
       allShutters,
@@ -411,7 +415,7 @@
         },
         overwrite: "auto",
       },
-      0
+      "startEnter"
     );
 
     tl.from(
@@ -421,7 +425,7 @@
         y: "20vh",
         duration: totalCoverDuration,
       },
-      0
+      "startEnter"
     );
 
     tl.add("pageReady");
@@ -520,7 +524,10 @@
   }
 
   function initGSAP() {
-    gsap.registerPlugin(ScrollTrigger, CustomEase);
+    gsap.registerPlugin(CustomEase);
+    if (hasScrollTrigger) {
+      gsap.registerPlugin(ScrollTrigger);
+    }
     CustomEase.create("osmo", "0.625, 0.05, 0, 1");
     gsap.defaults({
       duration: 0.6,
