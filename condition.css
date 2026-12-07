@@ -168,15 +168,20 @@ html body .nav_brand,
 
 html body .nav_wordmark,
 .nav_wordmark {
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: 14px;
-  line-height: 1;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
   text-decoration: none;
   color: var(--color-bone);
-  white-space: nowrap;
+}
+
+html body .nav_wordmark-img,
+.nav_wordmark-img {
+  display: block;
+  width: 168px;
+  height: 22px;
+  max-width: 168px;
+  flex-shrink: 0;
 }
 
 html body .nav_location,
