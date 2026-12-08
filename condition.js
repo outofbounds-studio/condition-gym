@@ -286,48 +286,65 @@
       }
     });
 
+    const locationRoot = nav.querySelector(".nav_location");
     const locationToggle = nav.querySelector("[data-nav-location-toggle]");
+    const hoverMq = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+    const setLocationOpen = (open) => {
+      nav.setAttribute("data-nav-location", open ? "true" : "false");
+      locationToggle?.setAttribute("aria-expanded", open ? "true" : "false");
+    };
+
+    locationRoot?.addEventListener("mouseenter", () => {
+      if (hoverMq.matches) setLocationOpen(true);
+    });
+    locationRoot?.addEventListener("mouseleave", () => {
+      if (hoverMq.matches) setLocationOpen(false);
+    });
+
     locationToggle?.addEventListener("click", (event) => {
       event.preventDefault();
       const open = nav.getAttribute("data-nav-location") === "true";
-      nav.setAttribute("data-nav-location", open ? "false" : "true");
-      locationToggle.setAttribute("aria-expanded", open ? "false" : "true");
+      setLocationOpen(!open);
+    });
+
+    nav.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") setLocationOpen(false);
     });
 
     document.addEventListener("click", (event) => {
-      if (!nav.contains(event.target)) {
-        nav.setAttribute("data-nav-location", "false");
-        locationToggle?.setAttribute("aria-expanded", "false");
-      }
+      if (!nav.contains(event.target)) setLocationOpen(false);
     });
+  }
+
+  function splitNavChars(el, offsetIncrement) {
+    if (el.dataset.navCharsBound === "true") return;
+
+    const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+    if (!text) return;
+
+    el.dataset.navCharsBound = "true";
+    el.textContent = "";
+
+    const mask = document.createElement("span");
+    mask.setAttribute("data-nav-link-chars", "");
+
+    [...text].forEach((char, index) => {
+      const span = document.createElement("span");
+      span.textContent = char;
+      span.style.transitionDelay = `${index * offsetIncrement}s`;
+      if (char === " ") span.style.whiteSpace = "pre";
+      mask.appendChild(span);
+    });
+
+    el.appendChild(mask);
   }
 
   function initNavLinkStagger() {
     const offsetIncrement = 0.01;
-    const links = document.querySelectorAll("[data-nav] a.nav_link");
-
-    links.forEach((link) => {
-      if (link.dataset.navCharsBound === "true") return;
-
-      const text = (link.textContent || "").replace(/\s+/g, " ").trim();
-      if (!text) return;
-
-      link.dataset.navCharsBound = "true";
-      link.textContent = "";
-
-      const mask = document.createElement("span");
-      mask.setAttribute("data-nav-link-chars", "");
-
-      [...text].forEach((char, index) => {
-        const span = document.createElement("span");
-        span.textContent = char;
-        span.style.transitionDelay = `${index * offsetIncrement}s`;
-        if (char === " ") span.style.whiteSpace = "pre";
-        mask.appendChild(span);
-      });
-
-      link.appendChild(mask);
-    });
+    document
+      .querySelectorAll("[data-nav] a.nav_link, [data-nav] .nav_location-label")
+      .forEach((el) => splitNavChars(el, offsetIncrement));
   }
 
   function splitButton038Text(textElement) {

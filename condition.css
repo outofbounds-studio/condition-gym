@@ -201,10 +201,9 @@ html body .nav_location-btn,
   align-items: center;
   gap: 6px;
   margin: 0;
-  padding: 6px 12px;
+  padding: 4px;
   border: 0;
-  border-radius: 999px;
-  background: rgba(244, 242, 238, 0.05);
+  background: transparent;
   color: var(--color-bone);
   font-family: var(--font-body);
   font-weight: 600;
@@ -212,19 +211,37 @@ html body .nav_location-btn,
   line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  text-decoration: none;
   cursor: pointer;
+}
+
+html body .nav_location-btn:hover,
+html body .nav_location-btn:focus,
+html body .nav_location-btn:focus-visible,
+.nav_location-btn:hover,
+.nav_location-btn:focus,
+.nav_location-btn:focus-visible {
+  text-decoration: none;
+  color: var(--color-bone);
+}
+
+html body .nav_location-label,
+.nav_location-label {
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
 }
 
 html body .nav_chevron,
 .nav_chevron {
   width: 10px;
   height: 6px;
+  flex-shrink: 0;
   background: currentColor;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
-}
-
-.nav[data-nav-location="true"] .nav_chevron {
-  transform: rotate(180deg);
+  transform: rotate(0.001deg);
+  transition: transform 0.4s cubic-bezier(0.625, 0.05, 0, 1);
 }
 
 html body .nav_location-list,
@@ -232,6 +249,7 @@ html body .nav_location-list,
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
+  z-index: 2;
   min-width: 100%;
   width: max-content;
   padding: 8px;
@@ -240,14 +258,44 @@ html body .nav_location-list,
   border: 1px solid rgba(244, 242, 238, 0.1);
   backdrop-filter: blur(var(--nav-blur));
   -webkit-backdrop-filter: blur(var(--nav-blur));
-  display: none;
+  display: flex;
   flex-direction: column;
   gap: 2px;
   box-shadow: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-0.25em) rotate(0.001deg);
+  transition: transform 0.4s cubic-bezier(0.625, 0.05, 0, 1),
+    opacity 0.3s ease, visibility 0.3s ease;
 }
 
-.nav[data-nav-location="true"] .nav_location-list {
-  display: flex;
+.nav[data-nav-location="true"] .nav_location-list,
+.nav_location:focus-within .nav_location-list {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0em) rotate(0.001deg);
+}
+
+.nav[data-nav-location="true"] .nav_chevron,
+.nav_location:focus-within .nav_chevron {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html body .nav_location:hover .nav_location-list,
+  .nav_location:hover .nav_location-list {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0em) rotate(0.001deg);
+  }
+
+  html body .nav_location:hover .nav_chevron,
+  .nav_location:hover .nav_chevron {
+    transform: rotate(180deg);
+  }
 }
 
 html body .nav_location-link,
@@ -320,7 +368,9 @@ html body .nav_link.w--current,
 
 /* Osmo CSS character stagger — page links only, not CTAs */
 html body .nav_link [data-nav-link-chars],
-.nav_link [data-nav-link-chars] {
+html body .nav_location-label [data-nav-link-chars],
+.nav_link [data-nav-link-chars],
+.nav_location-label [data-nav-link-chars] {
   display: block;
   overflow: hidden;
   clip-path: inset(0);
@@ -329,7 +379,9 @@ html body .nav_link [data-nav-link-chars],
 }
 
 html body .nav_link [data-nav-link-chars] span,
-.nav_link [data-nav-link-chars] span {
+html body .nav_location-label [data-nav-link-chars] span,
+.nav_link [data-nav-link-chars] span,
+.nav_location-label [data-nav-link-chars] span {
   display: inline-block;
   position: relative;
   color: inherit;
@@ -340,7 +392,9 @@ html body .nav_link [data-nav-link-chars] span,
 
 @media (hover: hover) {
   html body .nav_link:hover [data-nav-link-chars] span,
-  .nav_link:hover [data-nav-link-chars] span {
+  html body .nav_location-btn:hover [data-nav-link-chars] span,
+  .nav_link:hover [data-nav-link-chars] span,
+  .nav_location-btn:hover [data-nav-link-chars] span {
     transform: translateY(-1.2em) rotate(0.001deg);
   }
 }
@@ -431,7 +485,13 @@ html body .nav_toggle-bar,
   }
 
   html body .nav_link [data-nav-link-chars] span,
-  .nav_link [data-nav-link-chars] span {
+  html body .nav_location-label [data-nav-link-chars] span,
+  html body .nav_chevron,
+  html body .nav_location-list,
+  .nav_link [data-nav-link-chars] span,
+  .nav_location-label [data-nav-link-chars] span,
+  .nav_chevron,
+  .nav_location-list {
     text-shadow: none;
     transition: none;
     transform: none;
