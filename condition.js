@@ -347,7 +347,9 @@
   function initNavLinkStagger() {
     const offsetIncrement = 0.01;
     document
-      .querySelectorAll("[data-nav] a.nav_link, [data-nav] .nav_location-label")
+      .querySelectorAll(
+        "[data-nav] a.nav_link, [data-nav] .nav_location-label, a.footer_link, a.footer_credits-item[data-barba-update]"
+      )
       .forEach((el) => splitNavChars(el, offsetIncrement));
   }
 
@@ -458,6 +460,7 @@
   function initAfterEnterFunctions(next) {
     nextPage = next || document;
     features.afterEnter?.(nextPage);
+    initNavLinkStagger();
     initButton038();
     if (hasLenis) updateLenis();
     if (hasScrollTrigger) refreshScrollTrigger();
@@ -675,12 +678,9 @@
     });
   }
 
-  function initBarbaNavUpdate(data) {
-    const tpl = document.createElement("template");
-    tpl.innerHTML = data.next.html.trim();
-
-    const nextNodes = tpl.content.querySelectorAll("[data-barba-update]");
-    const currentNodes = document.querySelectorAll("nav [data-barba-update]");
+  function syncBarbaUpdate(nextRoot, selector) {
+    const nextNodes = nextRoot.querySelectorAll(selector);
+    const currentNodes = document.querySelectorAll(selector);
 
     currentNodes.forEach((curr, index) => {
       const next = nextNodes[index];
@@ -695,6 +695,13 @@
 
       curr.setAttribute("class", next.getAttribute("class") || "");
     });
+  }
+
+  function initBarbaNavUpdate(data) {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = data.next.html.trim();
+    syncBarbaUpdate(tpl.content, "nav [data-barba-update]");
+    syncBarbaUpdate(tpl.content, "footer [data-barba-update]");
   }
 
   function initBarba() {

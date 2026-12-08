@@ -426,8 +426,10 @@ html body .nav_link.w--current,
 /* Osmo CSS character stagger — page links only, not CTAs */
 html body .nav_link [data-nav-link-chars],
 html body .nav_location-label [data-nav-link-chars],
+html body .footer_link [data-nav-link-chars],
 .nav_link [data-nav-link-chars],
-.nav_location-label [data-nav-link-chars] {
+.nav_location-label [data-nav-link-chars],
+.footer_link [data-nav-link-chars] {
   display: block;
   overflow: hidden;
   clip-path: inset(0);
@@ -435,10 +437,21 @@ html body .nav_location-label [data-nav-link-chars],
   height: 1.2em;
 }
 
+html body a.footer_credits-item[data-barba-update] [data-nav-link-chars],
+a.footer_credits-item[data-barba-update] [data-nav-link-chars] {
+  display: block;
+  overflow: hidden;
+  clip-path: inset(0);
+  line-height: 1.4em;
+  height: 1.4em;
+}
+
 html body .nav_link [data-nav-link-chars] span,
 html body .nav_location-label [data-nav-link-chars] span,
+html body .footer_link [data-nav-link-chars] span,
 .nav_link [data-nav-link-chars] span,
-.nav_location-label [data-nav-link-chars] span {
+.nav_location-label [data-nav-link-chars] span,
+.footer_link [data-nav-link-chars] span {
   display: inline-block;
   position: relative;
   color: inherit;
@@ -447,13 +460,91 @@ html body .nav_location-label [data-nav-link-chars] span,
   transition: transform 0.6s cubic-bezier(0.625, 0.05, 0, 1);
 }
 
+html body a.footer_credits-item[data-barba-update] [data-nav-link-chars] span,
+a.footer_credits-item[data-barba-update] [data-nav-link-chars] span {
+  display: inline-block;
+  position: relative;
+  color: inherit;
+  text-shadow: 0px 1.4em currentColor;
+  transform: translateY(0em) rotate(0.001deg);
+  transition: transform 0.6s cubic-bezier(0.625, 0.05, 0, 1);
+}
+
 @media (hover: hover) {
   html body .nav_link:hover [data-nav-link-chars] span,
   html body .nav_location-btn:hover [data-nav-link-chars] span,
+  html body .footer_link:hover [data-nav-link-chars] span,
   .nav_link:hover [data-nav-link-chars] span,
-  .nav_location-btn:hover [data-nav-link-chars] span {
+  .nav_location-btn:hover [data-nav-link-chars] span,
+  .footer_link:hover [data-nav-link-chars] span {
     transform: translateY(-1.2em) rotate(0.001deg);
   }
+
+  html body a.footer_credits-item[data-barba-update]:hover [data-nav-link-chars] span,
+  a.footer_credits-item[data-barba-update]:hover [data-nav-link-chars] span {
+    transform: translateY(-1.4em) rotate(0.001deg);
+  }
+}
+
+/* Footer sitemap / Privacy / Cookies — same clip + current teal as nav_link */
+html body .footer_link,
+.footer_link,
+html body a.footer_credits-item[data-barba-update],
+a.footer_credits-item[data-barba-update] {
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+html body .footer_link:hover,
+html body .footer_link:focus,
+html body .footer_link:focus-visible,
+html body .footer_link:visited,
+html body a.footer_credits-item[data-barba-update]:hover,
+html body a.footer_credits-item[data-barba-update]:focus,
+html body a.footer_credits-item[data-barba-update]:focus-visible,
+html body a.footer_credits-item[data-barba-update]:visited,
+.footer_link:hover,
+.footer_link:focus,
+.footer_link:focus-visible,
+.footer_link:visited,
+a.footer_credits-item[data-barba-update]:hover,
+a.footer_credits-item[data-barba-update]:focus,
+a.footer_credits-item[data-barba-update]:focus-visible,
+a.footer_credits-item[data-barba-update]:visited {
+  text-decoration: none;
+}
+
+html body .footer_link.is-active,
+html body .footer_link[aria-current="page"],
+html body .footer_link.w--current,
+html body a.footer_credits-item[data-barba-update].is-active,
+html body a.footer_credits-item[data-barba-update][aria-current="page"],
+html body a.footer_credits-item[data-barba-update].w--current,
+.footer_link.is-active,
+.footer_link[aria-current="page"],
+.footer_link.w--current,
+a.footer_credits-item[data-barba-update].is-active,
+a.footer_credits-item[data-barba-update][aria-current="page"],
+a.footer_credits-item[data-barba-update].w--current {
+  color: var(--color-teal, var(--teal));
+}
+
+html body .footer_link.is-active:hover,
+html body .footer_link[aria-current="page"]:hover,
+html body .footer_link.w--current:hover,
+html body a.footer_credits-item[data-barba-update].is-active:hover,
+html body a.footer_credits-item[data-barba-update][aria-current="page"]:hover,
+html body a.footer_credits-item[data-barba-update].w--current:hover,
+.footer_link.is-active:hover,
+.footer_link[aria-current="page"]:hover,
+.footer_link.w--current:hover,
+a.footer_credits-item[data-barba-update].is-active:hover,
+a.footer_credits-item[data-barba-update][aria-current="page"]:hover,
+a.footer_credits-item[data-barba-update].w--current:hover {
+  color: var(--color-teal, var(--teal));
+  text-decoration: none;
 }
 
 html body .nav_actions,
@@ -543,10 +634,14 @@ html body .nav_toggle-bar,
 
   html body .nav_link [data-nav-link-chars] span,
   html body .nav_location-label [data-nav-link-chars] span,
+  html body .footer_link [data-nav-link-chars] span,
+  html body a.footer_credits-item[data-barba-update] [data-nav-link-chars] span,
   html body .nav_chevron,
   html body .nav_location-list,
   .nav_link [data-nav-link-chars] span,
   .nav_location-label [data-nav-link-chars] span,
+  .footer_link [data-nav-link-chars] span,
+  a.footer_credits-item[data-barba-update] [data-nav-link-chars] span,
   .nav_chevron,
   .nav_location-list {
     text-shadow: none;
