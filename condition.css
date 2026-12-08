@@ -287,6 +287,9 @@ html body .nav_links,
 
 html body .nav_link,
 .nav_link {
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
   padding: 4px;
   font-family: var(--font-body);
   font-weight: 600;
@@ -309,15 +312,17 @@ html body .nav_link.w--current,
 }
 
 /* Osmo CSS character stagger — page links only, not CTAs */
-html body .nav_link[data-nav-link-chars],
-.nav_link[data-nav-link-chars] {
+html body .nav_link [data-nav-link-chars],
+.nav_link [data-nav-link-chars] {
+  display: block;
   overflow: hidden;
-  position: relative;
-  display: inline-block;
+  clip-path: inset(0);
+  line-height: 1.2em;
+  height: 1.2em;
 }
 
-html body .nav_link[data-nav-link-chars] span,
-.nav_link[data-nav-link-chars] span {
+html body .nav_link [data-nav-link-chars] span,
+.nav_link [data-nav-link-chars] span {
   display: inline-block;
   position: relative;
   color: inherit;
@@ -327,8 +332,8 @@ html body .nav_link[data-nav-link-chars] span,
 }
 
 @media (hover: hover) {
-  html body .nav_link[data-nav-link-chars]:hover span,
-  .nav_link[data-nav-link-chars]:hover span {
+  html body .nav_link:hover [data-nav-link-chars] span,
+  .nav_link:hover [data-nav-link-chars] span {
     transform: translateY(-1.2em) rotate(0.001deg);
   }
 }
@@ -418,10 +423,122 @@ html body .nav_toggle-bar,
     transition: none;
   }
 
-  html body .nav_link[data-nav-link-chars] span,
-  .nav_link[data-nav-link-chars] span {
+  html body .nav_link [data-nav-link-chars] span,
+  .nav_link [data-nav-link-chars] span {
     text-shadow: none;
     transition: none;
     transform: none;
+  }
+
+  html body .button[data-button-038] [data-button-038-bg],
+  html body .button[data-button-038] [data-button-038-text] span,
+  .button[data-button-038] [data-button-038-bg],
+  .button[data-button-038] [data-button-038-text] span {
+    transition: none;
+    scale: 1;
+    translate: 0 0 0;
+    text-shadow: none;
+  }
+}
+
+/* Osmo Button 038 motion — Condition Teal / Outline chrome */
+:root {
+  --button-038-stagger: 0.015s;
+  --button-038-ease-hover: cubic-bezier(0.625, 0.05, 0, 1);
+  --button-038-ease-focus: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html body .button[data-button-038],
+.button[data-button-038] {
+  position: relative;
+  display: inline-grid;
+  isolation: isolate;
+  overflow: visible;
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+}
+
+html body .button[data-button-038]:hover,
+html body .button[data-button-038]:focus-visible,
+.button[data-button-038]:hover,
+.button[data-button-038]:focus-visible {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+}
+
+html body .button[data-button-038] [data-button-038-bg],
+.button[data-button-038] [data-button-038-bg] {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-sizing: border-box;
+  transition: scale 0.45s var(--button-038-ease-hover);
+}
+
+html body .button.is-teal[data-button-038] [data-button-038-bg],
+.button.is-teal[data-button-038] [data-button-038-bg] {
+  background-color: var(--color-teal, var(--teal));
+}
+
+html body .button.is-outline[data-button-038] [data-button-038-bg],
+.button.is-outline[data-button-038] [data-button-038-bg] {
+  background-color: transparent;
+  border: 1px solid var(--color-ink, var(--ink));
+}
+
+html body .button.is-outline.is-on-ink[data-button-038] [data-button-038-bg],
+.button.is-outline.is-on-ink[data-button-038] [data-button-038-bg] {
+  background-color: transparent;
+  border-color: var(--color-bone, var(--bone));
+}
+
+html body .button[data-button-038] [data-button-038-inner],
+.button[data-button-038] [data-button-038-inner] {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+html body .button[data-button-038] [data-button-038-text],
+.button[data-button-038] [data-button-038-text] {
+  display: block;
+  overflow: hidden;
+  clip-path: inset(0);
+  line-height: 1.2em;
+  height: 1.2em;
+}
+
+html body .button[data-button-038] [data-button-038-text] span,
+.button[data-button-038] [data-button-038-text] span {
+  will-change: transform;
+  display: inline-block;
+  color: inherit;
+  white-space: nowrap;
+  translate: 0 0 0;
+  text-shadow: 0px 1.2em currentColor;
+  transition: translate 0.6s calc(var(--index) * var(--button-038-stagger))
+    var(--button-038-ease-hover);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html body .button[data-button-038]:is(:hover, :focus-visible) [data-button-038-bg],
+  .button[data-button-038]:is(:hover, :focus-visible) [data-button-038-bg] {
+    scale: var(--button-038-scale-x) var(--button-038-scale-y);
+    transition: scale 0.55s 0.05s var(--button-038-ease-hover);
+  }
+
+  html body .button[data-button-038]:is(:hover, :focus-visible) [data-button-038-text] span,
+  .button[data-button-038]:is(:hover, :focus-visible) [data-button-038-text] span {
+    translate: 0 -1.2em 0;
+    transition: translate 0.6s
+      calc(var(--index) * var(--button-038-stagger) + 0.05s)
+      var(--button-038-ease-hover);
   }
 }

@@ -313,16 +313,99 @@
       if (!text) return;
 
       link.dataset.navCharsBound = "true";
-      link.setAttribute("data-nav-link-chars", "");
       link.textContent = "";
+
+      const mask = document.createElement("span");
+      mask.setAttribute("data-nav-link-chars", "");
 
       [...text].forEach((char, index) => {
         const span = document.createElement("span");
         span.textContent = char;
         span.style.transitionDelay = `${index * offsetIncrement}s`;
         if (char === " ") span.style.whiteSpace = "pre";
-        link.appendChild(span);
+        mask.appendChild(span);
       });
+
+      link.appendChild(mask);
+    });
+  }
+
+  function splitButton038Text(textElement) {
+    const text = (textElement.textContent || "").replace(/\s+/g, " ").trim();
+    textElement.textContent = "";
+
+    [...text].forEach((char, index) => {
+      const span = document.createElement("span");
+      span.textContent = char;
+      span.style.setProperty("--index", String(index));
+      if (char === " ") span.style.whiteSpace = "pre";
+      textElement.appendChild(span);
+    });
+  }
+
+  function updateButton038Scale(element) {
+    const widthHover =
+      Number(element.getAttribute("data-button-038-width-hover")) || 0;
+    const heightHover =
+      Number(element.getAttribute("data-button-038-height-hover")) || 0;
+    const currentWidth = element.offsetWidth;
+    const currentHeight = element.offsetHeight;
+    if (!currentWidth || !currentHeight) return;
+
+    element.style.setProperty(
+      "--button-038-scale-x",
+      String((currentWidth + widthHover) / currentWidth)
+    );
+    element.style.setProperty(
+      "--button-038-scale-y",
+      String((currentHeight + heightHover) / currentHeight)
+    );
+  }
+
+  function updateButton038Scales() {
+    document.querySelectorAll("[data-button-038]").forEach(updateButton038Scale);
+  }
+
+  function initButton038() {
+    const buttons = document.querySelectorAll(
+      "a.button.is-teal, a.button.is-outline, button.button.is-teal, button.button.is-outline"
+    );
+
+    buttons.forEach((element) => {
+      if (element.dataset.button038Bound === "true") return;
+      if (element.classList.contains("nav_link")) return;
+
+      const text = (element.textContent || "").replace(/\s+/g, " ").trim();
+      if (!text) return;
+
+      element.dataset.button038Bound = "true";
+      element.setAttribute("data-button-038", "");
+      if (!element.hasAttribute("data-button-038-width-hover")) {
+        element.setAttribute("data-button-038-width-hover", "-10");
+      }
+      if (!element.hasAttribute("data-button-038-height-hover")) {
+        element.setAttribute("data-button-038-height-hover", "-5");
+      }
+
+      element.textContent = "";
+
+      const bg = document.createElement("span");
+      bg.setAttribute("data-button-038-bg", "");
+      bg.setAttribute("aria-hidden", "true");
+
+      const inner = document.createElement("span");
+      inner.setAttribute("data-button-038-inner", "");
+
+      const textEl = document.createElement("span");
+      textEl.setAttribute("data-button-038-text", "");
+      textEl.textContent = text;
+      splitButton038Text(textEl);
+
+      inner.appendChild(textEl);
+      element.appendChild(bg);
+      element.appendChild(inner);
+
+      updateButton038Scale(element);
     });
   }
 
@@ -337,6 +420,12 @@
     if (onceFunctionsInitialized) return;
     onceFunctionsInitialized = true;
     initNav();
+    const startButtons = () => initButton038();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(startButtons);
+    } else {
+      startButtons();
+    }
     features.once?.(nextPage);
   }
 
@@ -348,6 +437,7 @@
   function initAfterEnterFunctions(next) {
     nextPage = next || document;
     features.afterEnter?.(nextPage);
+    initButton038();
     if (hasLenis) updateLenis();
     if (hasScrollTrigger) refreshScrollTrigger();
   }
@@ -681,6 +771,7 @@
     window.addEventListener("resize", () => {
       updateLenis();
       refreshScrollTrigger();
+      updateButton038Scales();
     });
   }
 

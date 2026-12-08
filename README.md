@@ -57,7 +57,9 @@ Persistent navbar (Webflow component **Navbar**) is a sibling of `main[data-barb
 
 To tweak the 1320px condensed width: change `--nav-condensed-max` in `condition.css` `:root` (or a Designer embed). Motion is Osmo-style ScrollTrigger (`condition-nav-condense`); Barba does not re-bind it.
 
-Page links (`.nav_link` only — The Gym, Classes, Coaches, Memberships, Services, Getting Here) use [Osmo CSS character stagger](https://www.osmo.supply/resource/button-with-css-character-stagger) on hover. `condition.js` splits characters once (`data-nav-link-chars`); do not add that attribute in Designer. CTAs and Leeds are excluded. Current page stays teal (`w--current` / `aria-current`). No Designer step.
+Page links (`.nav_link` only — The Gym, Classes, Coaches, Memberships, Services, Getting Here) use [Osmo CSS character stagger](https://www.osmo.supply/resource/button-with-css-character-stagger) on hover. Overflow is clipped on `.nav_link` (inner `data-nav-link-chars` mask is one line). `condition.js` splits characters once; do not add that attribute in Designer. Leeds is excluded. Current page stays teal (`w--current` / `aria-current`).
+
+CTA buttons (`button is-teal`, `button is-outline`, `button is-outline is-on-ink`) use [Osmo Button 038](https://www.osmo.supply/button-pack/button-038) motion (bg scale + character stagger) with Condition Teal/Outline chrome. JS binds them (`data-button-038`); no Designer structure required. Re-inits on Barba enter without double-binding the persistent nav CTAs.
 
 ## Typography & scaling (Osmo)
 
