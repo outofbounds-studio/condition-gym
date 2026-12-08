@@ -63,6 +63,8 @@ CTA buttons (`button is-teal`, `button is-outline`, `button is-outline is-on-ink
 
 ## Typography & scaling (Osmo)
 
+`condition.css` includes [Osmo browser font smoothing](https://www.osmo.supply/resource/browser-font-smoothing) on `html, body` (`-webkit-font-smoothing: antialiased`; `-moz-osx-font-smoothing: grayscale`).
+
 `condition.css` includes the [Osmo scaling system](https://osmo.supply/): `--size-container` and `--size-font` with a **1440px desktop** artboard and **390px mobile** artboard. Container scaling stops at **992px / 768px / 480px** breakpoints (991px / 767px / 479px max-width queries), matching Osmo’s starter kit.
 
 **Headings** — Webflow classes `h1` / `h2` use `font-size: calc(var(--size-font))`. Role size is `--size-unit` on the heading (not a multiple of the 16px root):

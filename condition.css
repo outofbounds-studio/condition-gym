@@ -35,6 +35,13 @@ html body [data-transition-shutter],
   min-height: 0;
 }
 
+/* ------------------------- Browser Font Smoothing by Osmo [https://osmo.supply/] ----- */
+html,
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 /* ------------------------- Scaling System by Osmo [https://osmo.supply/] ----- */
 /* Desktop — artboard 1440 */
 :root {
