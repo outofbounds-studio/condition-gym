@@ -302,8 +302,33 @@
     });
   }
 
+  function initNavLinkStagger() {
+    const offsetIncrement = 0.01;
+    const links = document.querySelectorAll("[data-nav] a.nav_link");
+
+    links.forEach((link) => {
+      if (link.dataset.navCharsBound === "true") return;
+
+      const text = (link.textContent || "").replace(/\s+/g, " ").trim();
+      if (!text) return;
+
+      link.dataset.navCharsBound = "true";
+      link.setAttribute("data-nav-link-chars", "");
+      link.textContent = "";
+
+      [...text].forEach((char, index) => {
+        const span = document.createElement("span");
+        span.textContent = char;
+        span.style.transitionDelay = `${index * offsetIncrement}s`;
+        if (char === " ") span.style.whiteSpace = "pre";
+        link.appendChild(span);
+      });
+    });
+  }
+
   function initNav() {
     initNavChrome();
+    initNavLinkStagger();
     initNavCondense();
   }
 

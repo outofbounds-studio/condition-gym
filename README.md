@@ -57,6 +57,8 @@ Persistent navbar (Webflow component **Navbar**) is a sibling of `main[data-barb
 
 To tweak the 1320px condensed width: change `--nav-condensed-max` in `condition.css` `:root` (or a Designer embed). Motion is Osmo-style ScrollTrigger (`condition-nav-condense`); Barba does not re-bind it.
 
+Page links (`.nav_link` only — The Gym, Classes, Coaches, Memberships, Services, Getting Here) use [Osmo CSS character stagger](https://www.osmo.supply/resource/button-with-css-character-stagger) on hover. `condition.js` splits characters once (`data-nav-link-chars`); do not add that attribute in Designer. CTAs and Leeds are excluded. Current page stays teal (`w--current` / `aria-current`). No Designer step.
+
 ## Typography & scaling (Osmo)
 
 `condition.css` includes the [Osmo scaling system](https://osmo.supply/): `--size-container` and `--size-font` with a **1440px desktop** artboard and **390px mobile** artboard. Container scaling stops at **992px / 768px / 480px** breakpoints (991px / 767px / 479px max-width queries), matching Osmo’s starter kit.
