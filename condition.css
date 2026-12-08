@@ -195,16 +195,38 @@ html body .nav_location,
   position: relative;
 }
 
+/* Hover bridge: hit area connecting the Outline pill to the list (no dead gap). */
+html body .nav_location::after,
+.nav_location::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 16px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.nav[data-nav-location="true"] .nav_location::after,
+.nav_location:hover::after,
+.nav_location:focus-within::after {
+  pointer-events: auto;
+}
+
 html body .nav_location-btn,
 .nav_location-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin: 0;
-  padding: 4px;
-  border: 0;
+  padding: 6px 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-bone, var(--bone));
+  border-radius: 999px;
   background: transparent;
-  color: var(--color-bone);
+  background-color: transparent;
+  color: var(--color-bone, var(--bone));
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 11px;
@@ -212,17 +234,23 @@ html body .nav_location-btn,
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-decoration: none;
+  box-shadow: none;
   cursor: pointer;
 }
 
 html body .nav_location-btn:hover,
 html body .nav_location-btn:focus,
 html body .nav_location-btn:focus-visible,
+html body .nav_location-btn:visited,
 .nav_location-btn:hover,
 .nav_location-btn:focus,
-.nav_location-btn:focus-visible {
+.nav_location-btn:focus-visible,
+.nav_location-btn:visited {
   text-decoration: none;
-  color: var(--color-bone);
+  color: var(--color-bone, var(--bone));
+  background: transparent;
+  background-color: transparent;
+  border-color: var(--color-bone, var(--bone));
 }
 
 html body .nav_location-label,
@@ -247,17 +275,15 @@ html body .nav_chevron,
 html body .nav_location-list,
 .nav_location-list {
   position: absolute;
-  top: calc(100% + 8px);
+  top: 100%;
   left: 0;
-  z-index: 2;
+  z-index: 3;
   min-width: 100%;
   width: max-content;
-  padding: 8px;
+  padding: 16px 8px 8px;
   border-radius: 16px;
-  background-color: var(--nav-glass);
-  border: 1px solid rgba(244, 242, 238, 0.1);
-  backdrop-filter: blur(var(--nav-blur));
-  -webkit-backdrop-filter: blur(var(--nav-blur));
+  background-color: transparent;
+  border: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -268,6 +294,23 @@ html body .nav_location-list,
   transform: translateY(-0.25em) rotate(0.001deg);
   transition: transform 0.4s cubic-bezier(0.625, 0.05, 0, 1),
     opacity 0.3s ease, visibility 0.3s ease;
+}
+
+html body .nav_location-list::before,
+.nav_location-list::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 16px;
+  background-color: var(--nav-glass);
+  border: 1px solid rgba(244, 242, 238, 0.1);
+  backdrop-filter: blur(var(--nav-blur));
+  -webkit-backdrop-filter: blur(var(--nav-blur));
+  pointer-events: none;
 }
 
 .nav[data-nav-location="true"] .nav_location-list,
@@ -300,6 +343,8 @@ html body .nav_location-list,
 
 html body .nav_location-link,
 .nav_location-link {
+  position: relative;
+  z-index: 1;
   padding: 8px 12px;
   border-radius: 999px;
   font-family: var(--font-body);
@@ -310,6 +355,18 @@ html body .nav_location-link,
   text-decoration: none;
   color: var(--color-bone);
   white-space: nowrap;
+}
+
+html body .nav_location-link:hover,
+html body .nav_location-link:focus,
+html body .nav_location-link:focus-visible,
+html body .nav_location-link:visited,
+.nav_location-link:hover,
+.nav_location-link:focus,
+.nav_location-link:focus-visible,
+.nav_location-link:visited {
+  text-decoration: none;
+  color: var(--color-bone);
 }
 
 html body .nav_location-link.is-active,

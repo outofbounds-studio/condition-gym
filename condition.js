@@ -309,7 +309,11 @@
     });
 
     nav.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") setLocationOpen(false);
+      if (event.key !== "Escape") return;
+      setLocationOpen(false);
+      if (locationRoot?.contains(document.activeElement)) {
+        locationToggle?.blur();
+      }
     });
 
     document.addEventListener("click", (event) => {
