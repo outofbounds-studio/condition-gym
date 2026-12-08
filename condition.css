@@ -222,10 +222,10 @@ html body .nav_location-btn,
   margin: 0;
   padding: 6px 12px;
   box-sizing: border-box;
-  border: 1px solid var(--color-bone, var(--bone));
+  border: 1px solid var(--hairline, rgba(244, 242, 238, 0.1));
   border-radius: 999px;
   background: transparent;
-  background-color: transparent;
+  background-color: var(--surface-raised, rgba(244, 242, 238, 0.05));
   color: var(--color-bone, var(--bone));
   font-family: var(--font-body);
   font-weight: 600;
@@ -249,8 +249,8 @@ html body .nav_location-btn:visited,
   text-decoration: none;
   color: var(--color-bone, var(--bone));
   background: transparent;
-  background-color: transparent;
-  border-color: var(--color-bone, var(--bone));
+  background-color: var(--surface-raised, rgba(244, 242, 238, 0.05));
+  border-color: var(--hairline, rgba(244, 242, 238, 0.1));
 }
 
 html body .nav_location-label,
@@ -614,10 +614,15 @@ html body .button.is-outline[data-button-038] [data-button-038-bg],
   border: 1px solid var(--color-ink, var(--ink));
 }
 
+html body .button.is-outline.is-on-ink,
+.button.is-outline.is-on-ink {
+  border-color: var(--outline, rgba(244, 242, 238, 0.28));
+}
+
 html body .button.is-outline.is-on-ink[data-button-038] [data-button-038-bg],
 .button.is-outline.is-on-ink[data-button-038] [data-button-038-bg] {
   background-color: transparent;
-  border-color: var(--color-bone, var(--bone));
+  border-color: var(--outline, rgba(244, 242, 238, 0.28));
 }
 
 html body .button[data-button-038] [data-button-038-inner],
