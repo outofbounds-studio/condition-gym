@@ -21,6 +21,7 @@ Hosted assets for the Condition Gym Webflow site (Barba + Lenis + Osmo shutter t
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/CustomEase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/SplitText.min.js"></script>
 <script src="https://player.vimeo.com/api/player.js"></script>
 <script src="https://outofbounds-studio.github.io/condition-gym/condition.js"></script>
 ```
@@ -65,6 +66,8 @@ Leeds (`.nav_location`) is a Condition Outline pill (Hairline `--hairline` strok
 CTA buttons (`button is-teal`, `button is-outline`, `button is-outline is-on-ink`) use [Osmo Button 038](https://www.osmo.supply/button-pack/button-038) motion (bg scale + character stagger) with Condition Teal/Outline chrome. Book a class (`button is-outline is-on-ink`) stroke is Base `--outline`. JS binds them (`data-button-038`); no Designer structure required. Re-inits on Barba enter without double-binding the persistent nav CTAs.
 
 Home hero video uses [Osmo Vimeo Background Video BASIC](https://www.osmo.supply/resource/vimeo-background-video) (no play/pause). Markup: `.vimeo-bg[data-vimeo-bg-init][data-vimeo-video-id][data-vimeo-update-size=true]` plus a Figma still `.vimeo-bg__placeholder`. `condition.js` cover-crops the iframe and re-inits on Barba enter. `prefers-reduced-motion: reduce` keeps the still and does not load the player. Do not paste the Osmo clone into Webflow.
+
+Home **The room** quote uses [Osmo Line Reveal Testimonials](https://www.osmo.supply/resource/line-reveal-testimonials) for the **text** animation only. One slide (`data-autoplay="false"`), no prev/next. Quote copy is a `<blockquote class="quote is-on-ink is-feature">` (not an H1). Teal stars are `[data-testimonial-img]` and use the resource’s circular clip-path, staggered per star. `SplitText` must load after `gsap.min.js` and **before** `condition.js`. Re-inits on Barba enter. Reduced motion skips the line/star reveal. The Quote symbol is pasteable; do not restyle its classes.
 
 ## Typography & scaling (Osmo)
 

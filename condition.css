@@ -783,6 +783,17 @@ html body .hero_copy .body,
   }
 }
 
+/* ------------------------- Line Reveal Testimonials by Osmo [https://osmo.supply/] ----- */
+.text-line-mask {
+  padding-bottom: 0.2em;
+  margin-bottom: -0.2em;
+}
+
+html body .quote_star,
+.quote_star {
+  overflow: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html body .vimeo-bg__iframe-wrapper,
   html body .vimeo-bg__iframe,
@@ -795,5 +806,12 @@ html body .hero_copy .body,
   .vimeo-bg__placeholder {
     opacity: 1 !important;
     transition: none;
+  }
+
+  html body .quote_star,
+  .quote_star,
+  html body [data-testimonial-img],
+  [data-testimonial-img] {
+    clip-path: none !important;
   }
 }

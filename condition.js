@@ -21,6 +21,7 @@
 
   const hasLenis = typeof window.Lenis !== "undefined";
   const hasScrollTrigger = typeof window.ScrollTrigger !== "undefined";
+  const hasSplitText = typeof window.SplitText !== "undefined";
 
   let lenis = null;
   let onceFunctionsInitialized = false;
@@ -458,6 +459,7 @@
     }
     features.once?.(nextPage);
     initVimeoBGVideo(nextPage);
+    initLineRevealWhenReady(nextPage);
   }
 
   function initBeforeEnterFunctions(next) {
@@ -471,6 +473,7 @@
     initNavLinkStagger();
     initButton038();
     initVimeoBGVideo(nextPage);
+    initLineRevealWhenReady(nextPage);
     if (hasLenis) updateLenis();
     if (hasScrollTrigger) refreshScrollTrigger();
   }
@@ -592,6 +595,404 @@
       vimeoResizeBound = true;
       window.addEventListener("resize", onVimeoResize);
     }
+  }
+
+  /**
+   * Line Reveal Testimonials by Osmo [https://osmo.supply/]
+   * https://www.osmo.supply/resource/line-reveal-testimonials
+   *
+   * Home “The room” is one slide (no carousel). Lines reveal on scroll;
+   * stars use the resource image clip-path, staggered per star.
+   * The later reviews carousel can reuse this with multiple items.
+   */
+
+  const LINE_REVEAL_BOUND = "lineRevealBound";
+  const imageClipHidden = "circle(0% at 50% 50%)";
+  const imageClipVisible = "circle(50% at 50% 50%)";
+
+  function initLineRevealWhenReady(root) {
+    const start = () => initLineRevealTestimonials(root);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(start);
+    } else {
+      start();
+    }
+  }
+
+  function destroyLineRevealTestimonials(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll("[data-testimonial-wrap]").forEach((wrap) => {
+      wrap._lineRevealCleanup?.();
+      delete wrap._lineRevealCleanup;
+      delete wrap.dataset[LINE_REVEAL_BOUND];
+    });
+  }
+
+  function initLineRevealTestimonials(root) {
+    if (!hasSplitText) return;
+
+    const scope = root && root.querySelectorAll ? root : document;
+    const wraps = scope.querySelectorAll("[data-testimonial-wrap]");
+    if (!wraps.length) return;
+
+    wraps.forEach((wrap) => {
+      if (wrap.dataset[LINE_REVEAL_BOUND] === "true") return;
+
+      const list = wrap.querySelector("[data-testimonial-list]");
+      if (!list) return;
+
+      const items = Array.from(list.querySelectorAll("[data-testimonial-item]"));
+      if (!items.length) return;
+
+      wrap.dataset[LINE_REVEAL_BOUND] = "true";
+
+      const btnPrev = wrap.querySelector("[data-prev]");
+      const btnNext = wrap.querySelector("[data-next]");
+      const elCurrent = wrap.querySelector("[data-current]");
+      const elTotal = wrap.querySelector("[data-total]");
+
+      if (elTotal) elTotal.textContent = String(items.length);
+
+      let activeIndex = items.findIndex((el) =>
+        el.classList.contains("is--active")
+      );
+      if (activeIndex < 0) activeIndex = 0;
+
+      let isAnimating = false;
+      let reduceMotion = getReducedMotion();
+      let introPlayed = false;
+
+      const autoplayEnabled = wrap.getAttribute("data-autoplay") === "true";
+      const autoplayDuration =
+        parseInt(wrap.getAttribute("data-autoplay-duration"), 10) || 4000;
+
+      let autoplayCall = null;
+      let isInView = true;
+      let playTrigger = null;
+      const splitCleanups = [];
+
+      const slides = items.map((item) => ({
+        item,
+        stars: Array.from(item.querySelectorAll("[data-testimonial-img]")),
+        splitTargets: [
+          item.querySelector("[data-testimonial-text]"),
+          ...item.querySelectorAll("[data-testimonial-split]"),
+        ].filter(Boolean),
+        splitInstances: [],
+        getLines() {
+          return this.splitInstances.flatMap((instance) => instance.lines);
+        },
+      }));
+
+      const isSingle = slides.length === 1;
+
+      function setSlideState(slideIndex, isActive) {
+        const { item } = slides[slideIndex];
+        item.classList.toggle("is--active", isActive);
+        item.setAttribute("aria-hidden", String(!isActive));
+        gsap.set(item, {
+          autoAlpha: isActive ? 1 : 0,
+          pointerEvents: isActive ? "auto" : "none",
+        });
+      }
+
+      function updateCounter() {
+        if (elCurrent) elCurrent.textContent = String(activeIndex + 1);
+      }
+
+      function startAutoplay() {
+        if (!autoplayEnabled || isSingle) return;
+        if (autoplayCall) autoplayCall.kill();
+
+        autoplayCall = gsap.delayedCall(autoplayDuration / 1000, () => {
+          if (!isInView || isAnimating) {
+            startAutoplay();
+            return;
+          }
+          goTo((activeIndex + 1) % slides.length);
+          startAutoplay();
+        });
+      }
+
+      function pauseAutoplay() {
+        if (autoplayCall) autoplayCall.pause();
+      }
+
+      function resumeAutoplay() {
+        if (!autoplayEnabled || isSingle) return;
+        if (!autoplayCall) startAutoplay();
+        else autoplayCall.resume();
+      }
+
+      function resetAutoplay() {
+        if (!autoplayEnabled || isSingle) return;
+        startAutoplay();
+      }
+
+      slides.forEach((_, i) => setSlideState(i, i === activeIndex));
+      updateCounter();
+
+      gsap.matchMedia().add(
+        { reduce: "(prefers-reduced-motion: reduce)" },
+        (context) => {
+          reduceMotion = context.conditions.reduce;
+        }
+      );
+
+      slides.forEach((slide, slideIndex) => {
+        slide.splitInstances = slide.splitTargets.map((el) =>
+          SplitText.create(el, {
+            type: "lines",
+            mask: "lines",
+            linesClass: "text-line",
+            autoSplit: true,
+            onSplit(self) {
+              if (reduceMotion) return;
+
+              const isActive = slideIndex === activeIndex;
+              const hideActive = isSingle && !introPlayed;
+              gsap.set(self.lines, {
+                yPercent: isActive && !hideActive ? 0 : 110,
+              });
+
+              if (slide.stars.length) {
+                gsap.set(slide.stars, {
+                  clipPath:
+                    isActive && !hideActive
+                      ? imageClipVisible
+                      : imageClipHidden,
+                });
+              }
+            },
+          })
+        );
+        splitCleanups.push(() => {
+          slide.splitInstances.forEach((instance) => {
+            try {
+              instance.revert();
+            } catch (err) {
+              /* already reverted with the Barba container */
+            }
+          });
+        });
+      });
+
+      function animateStarsIn(stars, tl, position) {
+        if (!stars.length) return;
+        tl.fromTo(
+          stars,
+          { clipPath: imageClipHidden },
+          {
+            clipPath: imageClipVisible,
+            duration: 0.75,
+            ease: "power4.inOut",
+            stagger: { amount: 0.4 },
+          },
+          position
+        );
+      }
+
+      function playIntro() {
+        if (introPlayed) return;
+        introPlayed = true;
+
+        const slide = slides[activeIndex];
+        if (reduceMotion) {
+          gsap.set(slide.getLines(), { yPercent: 0 });
+          if (slide.stars.length) {
+            gsap.set(slide.stars, { clipPath: imageClipVisible });
+          }
+          return;
+        }
+
+        const lines = slide.getLines();
+        gsap.set(lines, { yPercent: 110 });
+        if (slide.stars.length) {
+          gsap.set(slide.stars, { clipPath: imageClipHidden });
+        }
+
+        const tl = gsap.timeline();
+        tl.to(
+          lines,
+          {
+            yPercent: 0,
+            duration: 0.7,
+            ease: "power4.inOut",
+            stagger: { amount: 0.4 },
+          },
+          0
+        );
+        animateStarsIn(slide.stars, tl, "<");
+      }
+
+      function goTo(nextIndex) {
+        if (isAnimating || nextIndex === activeIndex) return;
+        isAnimating = true;
+
+        const outgoingSlide = slides[activeIndex];
+        const incomingSlide = slides[nextIndex];
+
+        const tl = gsap.timeline({
+          onComplete: () => {
+            setSlideState(activeIndex, false);
+            setSlideState(nextIndex, true);
+            activeIndex = nextIndex;
+            updateCounter();
+            isAnimating = false;
+          },
+        });
+
+        if (reduceMotion) {
+          tl.to(
+            outgoingSlide.item,
+            {
+              autoAlpha: 0,
+              duration: 0.4,
+              ease: "power2",
+            },
+            0
+          ).fromTo(
+            incomingSlide.item,
+            {
+              autoAlpha: 0,
+            },
+            {
+              autoAlpha: 1,
+              duration: 0.4,
+              ease: "power2",
+            },
+            0
+          );
+          return;
+        }
+
+        const outgoingLines = outgoingSlide.getLines();
+        const incomingLines = incomingSlide.getLines();
+
+        gsap.set(incomingSlide.item, { autoAlpha: 1, pointerEvents: "auto" });
+        gsap.set(incomingLines, { yPercent: 110 });
+
+        if (outgoingSlide.stars.length) {
+          gsap.set(outgoingSlide.stars, { clipPath: imageClipVisible });
+        }
+
+        tl.to(
+          outgoingLines,
+          {
+            yPercent: -110,
+            duration: 0.6,
+            ease: "power4.inOut",
+            stagger: { amount: 0.25 },
+          },
+          0
+        );
+
+        if (outgoingSlide.stars.length) {
+          tl.to(
+            outgoingSlide.stars,
+            {
+              clipPath: imageClipHidden,
+              duration: 0.6,
+              ease: "power4.inOut",
+              stagger: { amount: 0.25 },
+            },
+            0
+          );
+        }
+
+        tl.to(
+          incomingLines,
+          {
+            yPercent: 0,
+            duration: 0.7,
+            ease: "power4.inOut",
+            stagger: { amount: 0.4 },
+          },
+          ">-=0.3"
+        );
+
+        animateStarsIn(incomingSlide.stars, tl, "<");
+
+        tl.set(outgoingSlide.item, { autoAlpha: 0 }, ">");
+      }
+
+      if (!isSingle) startAutoplay();
+
+      if (btnNext) {
+        btnNext.addEventListener("click", () => {
+          resetAutoplay();
+          goTo((activeIndex + 1) % slides.length);
+        });
+      }
+
+      if (btnPrev) {
+        btnPrev.addEventListener("click", () => {
+          resetAutoplay();
+          goTo((activeIndex - 1 + slides.length) % slides.length);
+        });
+      }
+
+      function onKeyDown(e) {
+        if (!isInView || isSingle) return;
+
+        const t = e.target;
+        const isTypingTarget =
+          t &&
+          (t.tagName === "INPUT" ||
+            t.tagName === "TEXTAREA" ||
+            t.isContentEditable);
+
+        if (isTypingTarget) return;
+
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          resetAutoplay();
+          goTo((activeIndex + 1) % slides.length);
+        }
+
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          resetAutoplay();
+          goTo((activeIndex - 1 + slides.length) % slides.length);
+        }
+      }
+
+      window.addEventListener("keydown", onKeyDown);
+
+      if (hasScrollTrigger) {
+        playTrigger = ScrollTrigger.create({
+          trigger: wrap,
+          start: "top 85%",
+          end: "bottom top",
+          onEnter: () => {
+            isInView = true;
+            resumeAutoplay();
+            if (isSingle) playIntro();
+          },
+          onEnterBack: () => {
+            isInView = true;
+            resumeAutoplay();
+          },
+          onLeave: () => {
+            isInView = false;
+            pauseAutoplay();
+          },
+          onLeaveBack: () => {
+            isInView = false;
+            pauseAutoplay();
+          },
+        });
+      } else if (isSingle) {
+        playIntro();
+      }
+
+      wrap._lineRevealCleanup = () => {
+        autoplayCall?.kill();
+        playTrigger?.kill();
+        window.removeEventListener("keydown", onKeyDown);
+        splitCleanups.forEach((fn) => fn());
+      };
+    });
   }
 
   /**
@@ -850,6 +1251,7 @@
 
     barba.hooks.beforeLeave((data) => {
       destroyVimeoBGVideo(data.current.container);
+      destroyLineRevealTestimonials(data.current.container);
     });
 
     barba.hooks.afterLeave(() => {
@@ -906,6 +1308,9 @@
     gsap.registerPlugin(CustomEase);
     if (hasScrollTrigger) {
       gsap.registerPlugin(ScrollTrigger);
+    }
+    if (hasSplitText) {
+      gsap.registerPlugin(SplitText);
     }
     CustomEase.create("osmo", "0.625, 0.05, 0, 1");
     gsap.defaults({
