@@ -553,6 +553,7 @@
     features.once?.(nextPage);
     initVimeoBGVideo(nextPage);
     initLineRevealWhenReady(nextPage);
+    initContentRevealScroll(nextPage);
   }
 
   function initBeforeEnterFunctions(next) {
@@ -567,6 +568,7 @@
     initButton038();
     initVimeoBGVideo(nextPage);
     initLineRevealWhenReady(nextPage);
+    initContentRevealScroll(nextPage);
     if (hasLenis) updateLenis();
     if (hasScrollTrigger) refreshScrollTrigger();
   }
@@ -844,7 +846,7 @@
               if (reduceMotion) return;
 
               const isActive = slideIndex === activeIndex;
-              const hideActive = isSingle && !introPlayed;
+              const hideActive = !introPlayed;
               gsap.set(self.lines, {
                 yPercent: isActive && !hideActive ? 0 : 110,
               });
@@ -899,13 +901,18 @@
           return;
         }
 
+        isAnimating = true;
         const lines = slide.getLines();
         gsap.set(lines, { yPercent: 110 });
         if (slide.stars.length) {
           gsap.set(slide.stars, { clipPath: imageClipHidden });
         }
 
-        const tl = gsap.timeline();
+        const tl = gsap.timeline({
+          onComplete: () => {
+            isAnimating = false;
+          },
+        });
         tl.to(
           lines,
           {
@@ -1013,14 +1020,16 @@
       if (!isSingle) startAutoplay();
 
       if (btnNext) {
-        btnNext.addEventListener("click", () => {
+        btnNext.addEventListener("click", (event) => {
+          event.preventDefault();
           resetAutoplay();
           goTo((activeIndex + 1) % slides.length);
         });
       }
 
       if (btnPrev) {
-        btnPrev.addEventListener("click", () => {
+        btnPrev.addEventListener("click", (event) => {
+          event.preventDefault();
           resetAutoplay();
           goTo((activeIndex - 1 + slides.length) % slides.length);
         });
@@ -1061,7 +1070,7 @@
           onEnter: () => {
             isInView = true;
             resumeAutoplay();
-            if (isSingle) playIntro();
+            playIntro();
           },
           onEnterBack: () => {
             isInView = true;
@@ -1076,7 +1085,7 @@
             pauseAutoplay();
           },
         });
-      } else if (isSingle) {
+      } else {
         playIntro();
       }
 
@@ -1086,6 +1095,57 @@
         window.removeEventListener("keydown", onKeyDown);
         splitCleanups.forEach((fn) => fn());
       };
+    });
+  }
+
+  /**
+   * Osmo Elements Reveal on Scroll [https://osmo.supply/]
+   * https://www.osmo.supply/resource/elements-reveal-on-scroll
+   *
+   * `[data-reveal-group]` children: y 2em, opacity 0, duration 0.8,
+   * power4.inOut, stagger 0.1, start top 80%, once.
+   * `[data-reveal-group-nested]` uses the same motion for grids inside a group.
+   * Skip Home hero. Destroyed by killAllScrollTriggers on Barba leave.
+   */
+
+  const CONTENT_REVEAL_BOUND = "contentRevealBound";
+
+  function initContentRevealScroll(root) {
+    if (!hasScrollTrigger) return;
+    if (getReducedMotion()) return;
+
+    const scope = root && root.querySelectorAll ? root : document;
+    const groups = scope.querySelectorAll(
+      "[data-reveal-group], [data-reveal-group-nested]"
+    );
+    if (!groups.length) return;
+
+    groups.forEach((group) => {
+      if (group.dataset[CONTENT_REVEAL_BOUND] === "true") return;
+      if (group.classList.contains("is-hero")) return;
+      if (group.closest(".section.is-hero")) return;
+
+      const children = Array.from(group.children);
+      if (!children.length) return;
+
+      group.dataset[CONTENT_REVEAL_BOUND] = "true";
+
+      gsap.set(children, { y: "2em", opacity: 0 });
+
+      ScrollTrigger.create({
+        trigger: group,
+        start: "top 80%",
+        once: true,
+        onEnter: () => {
+          gsap.to(children, {
+            y: "0em",
+            opacity: 1,
+            duration: 0.8,
+            ease: "power4.inOut",
+            stagger: 0.1,
+          });
+        },
+      });
     });
   }
 
