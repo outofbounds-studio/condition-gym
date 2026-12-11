@@ -1206,3 +1206,193 @@ html body .parallax-slider__item-visual,
     width: 45vw;
   }
 }
+
+/* ------------------------- Parallax Image Gallery with Thumbnails by Osmo [https://osmo.supply/] ----- */
+/* https://www.osmo.supply/resource/parallax-image-gallery-with-thumbnails
+   Motion CSS as-is (stacked slides, is--current, parallax inner).
+   Condition chrome: 22px tiles (not Osmo .5em), 84% current + next peek
+   at rest (full height, opacity 0.5, crop left/right as peek, no inset),
+   labelled thumbs below the stage (not Osmo overlay dots). */
+html body [data-slideshow="wrap"].types_slider,
+html body .types_slider,
+.types_slider {
+  display: flex;
+  flex-direction: column;
+  row-gap: 24px;
+  width: 100%;
+  position: relative;
+}
+
+html body .types_stage {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 560px;
+}
+
+html body .types_slides_collection,
+html body .types_slides_collection.w-dyn-list,
+.types_slides_collection,
+.types_slides_collection.w-dyn-list {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+html body .types_list,
+html body .types_list.w-dyn-items,
+.types_list,
+.types_list.w-dyn-items {
+  display: grid;
+  grid-template-rows: 100%;
+  grid-template-columns: 100%;
+  place-items: start stretch;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+html body .types_slide,
+html body .types_slide.w-dyn-item,
+.types_slide,
+.types_slide.w-dyn-item {
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  grid-area: 1 / 1 / -1 / -1;
+  place-items: end start;
+  display: grid;
+  width: 84%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  border-radius: 22px;
+  background-color: var(--color-ink);
+}
+
+html body .types_slide:first-child,
+html body .types_slide.is--current,
+.types_slide:first-child,
+.types_slide.is--current {
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 2;
+}
+
+html body .types_list:has(.types_slide.is--current) .types_slide:first-child:not(.is--current),
+.types_list:has(.types_slide.is--current) .types_slide:first-child:not(.is--current) {
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+html body .types_slide.is--current + .types_slide,
+html body .types_list:has(.types_slide:last-child.is--current) .types_slide:first-child:not(.is--current),
+.types_slide.is--current + .types_slide,
+.types_list:has(.types_slide:last-child.is--current) .types_slide:first-child:not(.is--current) {
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 1;
+  transform: translateX(calc(100% + 24px));
+}
+
+html body .types_slide_img,
+.types_slide_img {
+  object-fit: cover;
+  will-change: transform;
+  width: 115%;
+  max-width: none;
+  height: 100%;
+  position: absolute;
+  left: -7.5%;
+  top: 0;
+}
+
+html body .types_nav,
+html body .types_nav.w-dyn-items,
+.types_nav,
+.types_nav.w-dyn-items {
+  z-index: 2;
+  display: flex;
+  flex-flow: wrap;
+  justify-content: flex-start;
+  align-items: stretch;
+  column-gap: 12px;
+  row-gap: 12px;
+  width: 100%;
+  position: relative;
+}
+
+html body .types_thumb,
+html body .types_thumb.w-dyn-item,
+.types_thumb,
+.types_thumb.w-dyn-item {
+  position: relative;
+  overflow: hidden;
+  width: 165px;
+  height: 110px;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  flex: none;
+}
+
+html body .types_thumb.is--current,
+.types_thumb.is--current {
+  border-color: var(--color-teal);
+}
+
+html body .types_thumb_img,
+.types_thumb_img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+
+@media screen and (max-width: 991px) {
+  html body .types_stage {
+    height: 480px;
+  }
+
+  html body .types_slide,
+  html body .types_slide.w-dyn-item,
+  .types_slide,
+  .types_slide.w-dyn-item {
+    width: 88%;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  html body .types_stage {
+    height: 420px;
+  }
+
+  html body .types_slide,
+  html body .types_slide.w-dyn-item,
+  .types_slide,
+  .types_slide.w-dyn-item {
+    width: 92%;
+    border-radius: 16px;
+  }
+
+  html body .types_thumb,
+  html body .types_thumb.w-dyn-item,
+  .types_thumb,
+  .types_thumb.w-dyn-item {
+    width: 85px;
+    height: 64px;
+    border-radius: 8px;
+  }
+}
+
+@media screen and (max-width: 479px) {
+  html body .types_stage {
+    height: 360px;
+  }
+}

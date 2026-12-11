@@ -22,6 +22,7 @@
   const hasLenis = typeof window.Lenis !== "undefined";
   const hasScrollTrigger = typeof window.ScrollTrigger !== "undefined";
   const hasSplitText = typeof window.SplitText !== "undefined";
+  const hasObserver = typeof window.Observer !== "undefined";
 
   let lenis = null;
   let onceFunctionsInitialized = false;
@@ -550,6 +551,7 @@
     initContentRevealScroll(nextPage);
     initScrollRuler(nextPage);
     initParallaxImageSlider(nextPage);
+    initParallaxImageGalleryThumbnails(nextPage);
   }
 
   function initBeforeEnterFunctions(next) {
@@ -567,6 +569,7 @@
     initContentRevealScroll(nextPage);
     initScrollRuler(nextPage);
     initParallaxImageSlider(nextPage);
+    initParallaxImageGalleryThumbnails(nextPage);
     if (hasLenis) updateLenis();
     if (hasScrollTrigger) refreshScrollTrigger();
   }
@@ -1126,7 +1129,12 @@
 
     const ctx = gsap.context(() => {
       scope.querySelectorAll("[data-reveal-group]").forEach((groupEl) => {
-        if (groupEl.closest(".is-hero")) return;
+        if (
+          groupEl.closest("[data-vimeo-bg-init]") ||
+          groupEl.querySelector("[data-vimeo-bg-init]")
+        ) {
+          return;
+        }
 
         const groupStaggerSec =
           (parseFloat(groupEl.getAttribute("data-stagger")) || 100) / 1000;
@@ -1731,6 +1739,184 @@
     }
   }
 
+  /**
+   * Parallax Image Gallery with Thumbnails by Osmo [https://osmo.supply/]
+   * https://www.osmo.supply/resource/parallax-image-gallery-with-thumbnails
+   *
+   * Motion as-is (Observer, slideshow-wipe, xPercent + inner parallax).
+   * Condition chrome (84% current, next peek, labelled thumbs) lives in CSS.
+   * Re-inits on Barba enter; destroy() on leave.
+   */
+
+  const PARALLAX_GALLERY_CLEANUPS = [];
+
+  function destroyParallaxImageGalleryThumbnails() {
+    while (PARALLAX_GALLERY_CLEANUPS.length) {
+      const cleanup = PARALLAX_GALLERY_CLEANUPS.pop();
+      try {
+        cleanup();
+      } catch (err) {
+        /* already torn down */
+      }
+    }
+  }
+
+  function initSlideShow(el) {
+    const ui = {
+      el,
+      slides: Array.from(el.querySelectorAll('[data-slideshow="slide"]')),
+      inner: Array.from(el.querySelectorAll('[data-slideshow="parallax"]')),
+      thumbs: Array.from(el.querySelectorAll('[data-slideshow="thumb"]')),
+    };
+
+    let current = 0;
+    const length = ui.slides.length;
+    let animating = false;
+    let observer;
+    let animationDuration = 0.9;
+
+    if (!length) {
+      return {
+        destroy: function () {},
+      };
+    }
+
+    ui.slides.forEach((slide, index) => {
+      slide.setAttribute("data-index", index);
+    });
+    ui.thumbs.forEach((thumb, index) => {
+      thumb.setAttribute("data-index", index);
+    });
+
+    ui.slides[current].classList.add("is--current");
+    if (ui.thumbs[current]) {
+      ui.thumbs[current].classList.add("is--current");
+    }
+
+    function navigate(direction, targetIndex = null) {
+      if (animating) return;
+      animating = true;
+      if (observer) observer.disable();
+
+      const previous = current;
+      current =
+        targetIndex !== null && targetIndex !== undefined
+          ? targetIndex
+          : direction === 1
+            ? current < length - 1
+              ? current + 1
+              : 0
+            : current > 0
+              ? current - 1
+              : length - 1;
+
+      const currentSlide = ui.slides[previous];
+      const currentInner = ui.inner[previous];
+      const upcomingSlide = ui.slides[current];
+      const upcomingInner = ui.inner[current];
+
+      gsap
+        .timeline({
+          defaults: {
+            duration: animationDuration,
+            ease: "slideshow-wipe",
+          },
+          onStart: function () {
+            upcomingSlide.classList.add("is--current");
+            if (ui.thumbs[previous]) {
+              ui.thumbs[previous].classList.remove("is--current");
+            }
+            if (ui.thumbs[current]) {
+              ui.thumbs[current].classList.add("is--current");
+            }
+          },
+          onComplete: function () {
+            currentSlide.classList.remove("is--current");
+            animating = false;
+            setTimeout(() => observer.enable(), animationDuration);
+          },
+        })
+        .to(currentSlide, { xPercent: -direction * 100 }, 0)
+        .to(currentInner, { xPercent: direction * 50 }, 0)
+        .fromTo(upcomingSlide, { xPercent: direction * 100 }, { xPercent: 0 }, 0)
+        .fromTo(
+          upcomingInner,
+          { xPercent: -direction * 50 },
+          { xPercent: 0 },
+          0
+        );
+    }
+
+    function onClick(event) {
+      const targetIndex = parseInt(
+        event.currentTarget.getAttribute("data-index"),
+        10
+      );
+      if (targetIndex === current || animating) return;
+      const direction = targetIndex > current ? 1 : -1;
+      navigate(direction, targetIndex);
+    }
+
+    ui.thumbs.forEach((thumb) => {
+      thumb.addEventListener("click", onClick);
+    });
+
+    observer = Observer.create({
+      target: el,
+      type: "wheel,touch,pointer",
+      onLeft: () => {
+        if (!animating) navigate(1);
+      },
+      onRight: () => {
+        if (!animating) navigate(-1);
+      },
+      onWheel: (event) => {
+        if (animating) return;
+        if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+          if (event.deltaX > 50) {
+            navigate(1);
+          } else if (event.deltaX < -50) {
+            navigate(-1);
+          }
+        }
+      },
+      wheelSpeed: -1,
+      tolerance: 10,
+    });
+
+    return {
+      destroy: function () {
+        if (observer) observer.kill();
+        ui.thumbs.forEach((thumb) => {
+          thumb.removeEventListener("click", onClick);
+        });
+      },
+    };
+  }
+
+  function initParallaxImageGalleryThumbnails(root) {
+    if (!hasObserver || typeof gsap === "undefined") return;
+
+    const scope = root && root.querySelectorAll ? root : document;
+    const wrappers = scope.querySelectorAll('[data-slideshow="wrap"]');
+    if (!wrappers.length) return;
+
+    wrappers.forEach((wrap) => {
+      if (wrap.getAttribute("data-slideshow-ready") === "true") return;
+      if (!wrap.querySelector('[data-slideshow="slide"]')) return;
+
+      wrap.setAttribute("data-slideshow-ready", "true");
+      const instance = initSlideShow(wrap);
+      PARALLAX_GALLERY_CLEANUPS.push(() => {
+        instance.destroy();
+        wrap.removeAttribute("data-slideshow-ready");
+        wrap.querySelectorAll(".is--current").forEach((node) => {
+          node.classList.remove("is--current");
+        });
+      });
+    });
+  }
+
   function resolvedParallaxSrc(img) {
     return img.currentSrc || img.getAttribute("src") || "";
   }
@@ -2128,6 +2314,7 @@
       destroyContentRevealScroll();
       destroyScrollRuler();
       destroyParallaxImageSlider();
+      destroyParallaxImageGalleryThumbnails();
     });
 
     barba.hooks.afterLeave(() => {
@@ -2189,7 +2376,11 @@
     if (hasSplitText) {
       gsap.registerPlugin(SplitText);
     }
+    if (hasObserver) {
+      gsap.registerPlugin(Observer);
+    }
     CustomEase.create("osmo", "0.625, 0.05, 0, 1");
+    CustomEase.create("slideshow-wipe", "0.6, 0.08, 0.02, 0.99");
     gsap.defaults({
       duration: 0.6,
       ease: "osmo",
