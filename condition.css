@@ -1123,8 +1123,10 @@ html body .zones_stage .scroll-ruler,
 
 /* ------------------------- Parallax Image Slider (Smooothy) by Osmo [https://osmo.supply/] ----- */
 /* https://www.osmo.supply/resource/parallax-image-slider-smooothy
-   Motion CSS as-is. Condition chrome: 22px radius (not Osmo .5em),
-   ink tile fill while photos decode. Caption plate lives in Designer.
+   Motion CSS as-is. Condition chrome: 12px radius (not Osmo .5em).
+   Designer Style panel is also 12px on .parallax-slider__item-inner;
+   this `html body` selector is more specific, so it must match or
+   published tiles stay 22px. Caption plate lives in Designer.
    Collection List IS the track — win over .w-dyn-items wrap so Smooothy
    sees a single row. The group is a sibling of .container (not inside
    the 1440 gutter) so slides enter and leave off-screen. */
@@ -1162,7 +1164,7 @@ html body .parallax-slider__item.w-dyn-item,
 html body .parallax-slider__item-inner,
 .parallax-slider__item-inner {
   aspect-ratio: 3 / 2;
-  border-radius: 22px;
+  border-radius: 12px;
   width: 32em;
   position: relative;
   overflow: clip;
