@@ -1369,6 +1369,7 @@
             part.getAttribute("data-scroll-ruler-name") ||
             String(partIndex + 1).padStart(2, "0");
           label.addEventListener("click", (event) => {
+            event.preventDefault();
             event.stopPropagation();
             scrollToPart(partIndex);
           });
