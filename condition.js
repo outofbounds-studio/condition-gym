@@ -180,6 +180,10 @@
     lenis = new Lenis({
       lerp: 0.165,
       wheelMultiplier: 1.25,
+      smoothWheel: true,
+      syncTouch: false,
+      autoResize: true,
+      naiveDimensions: true,
     });
 
     lenis.on("scroll", ({ scroll, direction }) => {
@@ -199,14 +203,27 @@
     });
 
     gsap.ticker.lagSmoothing(0);
+
+    /* Capture phase runs before Lenis' window wheel listener. If Lenis is
+       stopped/locked it preventDefault()s wheel (arrows still native-scroll). */
+    window.addEventListener("wheel", ensureLenisRunning, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("touchmove", ensureLenisRunning, {
+      capture: true,
+      passive: true,
+    });
+  }
+
+  function ensureLenisRunning() {
+    if (!lenis) return;
+    if (lenis.isStopped) lenis.start();
+    lenis.resize?.();
   }
 
   function startLenis() {
-    lenis?.start?.();
-  }
-
-  function stopLenis() {
-    lenis?.stop?.();
+    ensureLenisRunning();
   }
 
   function updateLenis() {
@@ -595,6 +612,7 @@
               beforeEl.style.paddingTop = `${entry.videoAspectRatio * 100}%`;
             }
             adjustVimeoSizing(entry);
+            lenis?.resize?.();
           });
         });
       }
@@ -1259,7 +1277,6 @@
           left: 0,
           right: 0,
         });
-        stopLenis();
       }
       closeNavChrome();
       initBeforeEnterFunctions(data.next.container);
