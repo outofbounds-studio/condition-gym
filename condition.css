@@ -1396,3 +1396,164 @@ html body .types_thumb_img,
     height: 360px;
   }
 }
+
+/* Osmo Basic Filter Setup — status only. Layout lives in Designer. */
+[data-filter-name][data-filter-status="active"] {
+  transition: opacity 0.6s cubic-bezier(0.625, 0.05, 0, 1), transform 0.6s cubic-bezier(0.625, 0.05, 0, 1);
+  transform: scale(1) rotate(0.001deg);
+  opacity: 1;
+  visibility: visible;
+  position: relative;
+}
+
+[data-filter-name][data-filter-status="transition-out"] {
+  transition: opacity 0.45s cubic-bezier(0.625, 0.05, 0, 1), transform 0.45s cubic-bezier(0.625, 0.05, 0, 1);
+  transform: scale(0.9) rotate(0.001deg);
+  opacity: 0;
+  visibility: visible;
+}
+
+[data-filter-name][data-filter-status="not-active"] {
+  transform: scale(0.9) rotate(0.001deg);
+  opacity: 0;
+  visibility: hidden;
+  position: absolute;
+}
+
+.chip[data-filter-status="active"] {
+  background-color: var(--bone);
+  color: var(--ink);
+}
+
+/* Osmo Live Form Validation (Advanced) — state classes only */
+[data-validate].is--error input,
+[data-validate].is--error textarea,
+[data-validate].is--error select {
+  border-color: #ff4c24;
+}
+
+[data-validate].is--error .form-field-icon.is--error,
+[data-validate].is--error .radiocheck-field-icon.is--error {
+  opacity: 1;
+}
+
+[data-validate].is--success .form-field-icon.is--success,
+[data-validate].is--success .radiocheck-field-icon.is--success {
+  opacity: 1;
+}
+
+[data-form-validate] .radiocheck-field input:focus-visible ~ .radiocheck-custom,
+[data-form-validate] .radiocheck-field input:checked ~ .radiocheck-custom {
+  background-color: var(--ink);
+  color: var(--bone);
+}
+
+[data-validate].is--error .radiocheck-custom {
+  border-color: #ff4c24;
+}
+
+[data-form-validate] select:has(option[value=""]:checked) {
+  color: rgba(244, 242, 238, 0.35);
+}
+
+.form-field-icon,
+.radiocheck-field-icon {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.form-submit {
+  visibility: hidden;
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+}
+
+/* Osmo Accordion CSS Animation */
+.faq_item_bottom,
+.accordion-css__item-bottom {
+  transition: grid-template-rows 0.6s cubic-bezier(0.625, 0.05, 0, 1);
+  grid-template-rows: 0fr;
+  display: grid;
+  overflow: hidden;
+}
+
+[data-accordion-status="active"] .faq_item_bottom,
+[data-accordion-status="active"] .accordion-css__item-bottom {
+  grid-template-rows: 1fr;
+}
+
+.faq_item_wrap,
+.accordion-css__item-bottom-wrap {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.faq_icon,
+.accordion-css__item-icon {
+  transition: transform 0.6s cubic-bezier(0.625, 0.05, 0, 1);
+}
+
+[data-accordion-status="active"] .faq_icon::before,
+[data-accordion-status="active"] .accordion-css__item-icon.is-plus::before {
+  content: "−";
+}
+
+.faq_icon::before {
+  content: "+";
+}
+
+.faq_icon p {
+  display: none;
+}
+
+[data-accordion-status="active"] .faq_item {
+  border-left: 2px solid var(--teal);
+}
+
+/* Osmo Tab System with Autoplay */
+.travel_tab:not(.active) {
+  opacity: 0.5;
+}
+
+.travel_tab.active {
+  opacity: 1;
+  color: var(--teal);
+}
+
+.travel_progress {
+  transform-origin: 0%;
+  background-color: var(--teal);
+  width: 100%;
+  height: 2px;
+  transform: scale3d(0, 1, 1);
+}
+
+.travel_visual {
+  visibility: hidden;
+  position: absolute;
+  inset: 0;
+}
+
+.travel_visual.active {
+  visibility: visible;
+}
+
+/* Osmo Masked Text Reveal — hide until JS sets autoAlpha */
+[data-split="heading"] {
+  visibility: hidden;
+}
+
+.wf-design-mode [data-split="heading"],
+.w-editor [data-split="heading"] {
+  visibility: visible !important;
+}
+
+/* Getting Here map-plate H1 stays in the DOM for SEO, clipped visually */
+#getting-here-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}

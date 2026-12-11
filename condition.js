@@ -534,6 +534,550 @@
     initNavCondense();
   }
 
+  /**
+   * Osmo Basic Filter Setup
+   * https://www.osmo.supply/resource/basic-filter-setup
+   */
+  function initFilterBasic(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    const groups = scope.querySelectorAll("[data-filter-group]");
+
+    groups.forEach((group) => {
+      if (group.dataset.osmoFilterReady === "true") return;
+      group.dataset.osmoFilterReady = "true";
+
+      const buttons = group.querySelectorAll("[data-filter-target]");
+      const items = group.querySelectorAll("[data-filter-name]");
+      const transitionDelay = 300;
+
+      const updateStatus = (element, shouldBeActive) => {
+        element.setAttribute(
+          "data-filter-status",
+          shouldBeActive ? "active" : "not-active"
+        );
+        element.setAttribute("aria-hidden", shouldBeActive ? "false" : "true");
+      };
+
+      const handleFilter = (target) => {
+        items.forEach((item) => {
+          const shouldBeActive =
+            target === "all" || item.getAttribute("data-filter-name") === target;
+          const currentStatus = item.getAttribute("data-filter-status");
+          if (currentStatus === "active") {
+            item.setAttribute("data-filter-status", "transition-out");
+            setTimeout(() => updateStatus(item, shouldBeActive), transitionDelay);
+          } else {
+            setTimeout(() => updateStatus(item, shouldBeActive), transitionDelay);
+          }
+        });
+
+        buttons.forEach((button) => {
+          const isActive = button.getAttribute("data-filter-target") === target;
+          button.setAttribute(
+            "data-filter-status",
+            isActive ? "active" : "not-active"
+          );
+          button.setAttribute("aria-pressed", isActive ? "true" : "false");
+        });
+      };
+
+      buttons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const target = button.getAttribute("data-filter-target");
+          if (button.getAttribute("data-filter-status") === "active") return;
+          handleFilter(target);
+        });
+      });
+    });
+  }
+
+  /**
+   * Osmo Live Form Validation (Advanced)
+   * https://www.osmo.supply/resource/live-form-validation-advanced
+   */
+  function initAdvancedFormValidation(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    const forms = scope.querySelectorAll("[data-form-validate]");
+
+    forms.forEach((formContainer) => {
+      if (formContainer.dataset.osmoFormReady === "true") return;
+      formContainer.dataset.osmoFormReady = "true";
+
+      const startTime = new Date().getTime();
+      const form = formContainer.querySelector("form");
+      if (!form) return;
+
+      const validateFields = form.querySelectorAll("[data-validate]");
+      const dataSubmit = form.querySelector("[data-submit]");
+      if (!dataSubmit) return;
+
+      const realSubmitInput = dataSubmit.querySelector('input[type="submit"]');
+      if (!realSubmitInput) return;
+
+      function isSpam() {
+        return new Date().getTime() - startTime < 5000;
+      }
+
+      validateFields.forEach(function (fieldGroup) {
+        const select = fieldGroup.querySelector("select");
+        if (!select) return;
+        select.querySelectorAll("option").forEach(function (option) {
+          if (
+            option.value === "" ||
+            option.value === "disabled" ||
+            option.value === "null" ||
+            option.value === "false"
+          ) {
+            option.setAttribute("disabled", "disabled");
+          }
+        });
+      });
+
+      function isValid(fieldGroup) {
+        const radioCheckGroup = fieldGroup.querySelector("[data-radiocheck-group]");
+        if (radioCheckGroup) {
+          const inputs = radioCheckGroup.querySelectorAll(
+            'input[type="radio"], input[type="checkbox"]'
+          );
+          const checkedInputs = radioCheckGroup.querySelectorAll("input:checked");
+          const min = parseInt(radioCheckGroup.getAttribute("min")) || 1;
+          const max = parseInt(radioCheckGroup.getAttribute("max")) || inputs.length;
+          const checkedCount = checkedInputs.length;
+          if (inputs[0]?.type === "radio") return checkedCount >= 1;
+          if (inputs.length === 1) return inputs[0].checked;
+          return checkedCount >= min && checkedCount <= max;
+        }
+        const input = fieldGroup.querySelector("input, textarea, select");
+        if (!input) return false;
+        let valid = true;
+        const min = parseInt(input.getAttribute("min")) || 0;
+        const max = parseInt(input.getAttribute("max")) || Infinity;
+        const value = input.value.trim();
+        const length = value.length;
+        if (input.tagName.toLowerCase() === "select") {
+          if (
+            value === "" ||
+            value === "disabled" ||
+            value === "null" ||
+            value === "false"
+          ) {
+            valid = false;
+          }
+        } else if (input.type === "email") {
+          valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+        } else {
+          if (input.hasAttribute("min") && length < min) valid = false;
+          if (input.hasAttribute("max") && length > max) valid = false;
+        }
+        return valid;
+      }
+
+      function updateFieldStatus(fieldGroup) {
+        const radioCheckGroup = fieldGroup.querySelector("[data-radiocheck-group]");
+        if (radioCheckGroup) {
+          const inputs = radioCheckGroup.querySelectorAll(
+            'input[type="radio"], input[type="checkbox"]'
+          );
+          const checkedInputs = radioCheckGroup.querySelectorAll("input:checked");
+          fieldGroup.classList.toggle("is--filled", checkedInputs.length > 0);
+          const valid = isValid(fieldGroup);
+          if (valid) {
+            fieldGroup.classList.add("is--success");
+            fieldGroup.classList.remove("is--error");
+          } else {
+            fieldGroup.classList.remove("is--success");
+            const started = Array.from(inputs).some(
+              (input) => input.__validationStarted
+            );
+            fieldGroup.classList.toggle("is--error", started);
+          }
+          return;
+        }
+        const input = fieldGroup.querySelector("input, textarea, select");
+        if (!input) return;
+        const value = input.value.trim();
+        fieldGroup.classList.toggle("is--filled", Boolean(value));
+        const valid = isValid(fieldGroup);
+        if (valid) {
+          fieldGroup.classList.add("is--success");
+          fieldGroup.classList.remove("is--error");
+        } else {
+          fieldGroup.classList.remove("is--success");
+          fieldGroup.classList.toggle("is--error", Boolean(input.__validationStarted));
+        }
+      }
+
+      function validateAndStartLiveValidationForAll() {
+        let allValid = true;
+        let firstInvalidField = null;
+        validateFields.forEach(function (fieldGroup) {
+          const input = fieldGroup.querySelector("input, textarea, select");
+          const radioCheckGroup = fieldGroup.querySelector(
+            "[data-radiocheck-group]"
+          );
+          if (!input && !radioCheckGroup) return;
+          if (input) input.__validationStarted = true;
+          if (radioCheckGroup) {
+            radioCheckGroup.__validationStarted = true;
+            radioCheckGroup
+              .querySelectorAll('input[type="radio"], input[type="checkbox"]')
+              .forEach(function (radioInput) {
+                radioInput.__validationStarted = true;
+              });
+          }
+          updateFieldStatus(fieldGroup);
+          if (!isValid(fieldGroup)) {
+            allValid = false;
+            if (!firstInvalidField) {
+              firstInvalidField =
+                input || radioCheckGroup.querySelector("input");
+            }
+          }
+        });
+        if (!allValid && firstInvalidField) firstInvalidField.focus();
+        return allValid;
+      }
+
+      validateFields.forEach(function (fieldGroup) {
+        const input = fieldGroup.querySelector("input, textarea, select");
+        const radioCheckGroup = fieldGroup.querySelector("[data-radiocheck-group]");
+        if (radioCheckGroup) {
+          radioCheckGroup
+            .querySelectorAll('input[type="radio"], input[type="checkbox"]')
+            .forEach(function (radioInput) {
+              radioInput.__validationStarted = false;
+              radioInput.addEventListener("change", function () {
+                requestAnimationFrame(function () {
+                  if (!radioInput.__validationStarted) {
+                    const checkedCount = radioCheckGroup.querySelectorAll(
+                      "input:checked"
+                    ).length;
+                    const min = parseInt(radioCheckGroup.getAttribute("min")) || 1;
+                    if (checkedCount >= min) radioInput.__validationStarted = true;
+                  }
+                  if (radioInput.__validationStarted) updateFieldStatus(fieldGroup);
+                });
+              });
+              radioInput.addEventListener("blur", function () {
+                radioInput.__validationStarted = true;
+                updateFieldStatus(fieldGroup);
+              });
+            });
+        } else if (input) {
+          input.__validationStarted = false;
+          if (input.tagName.toLowerCase() === "select") {
+            input.addEventListener("change", function () {
+              input.__validationStarted = true;
+              updateFieldStatus(fieldGroup);
+            });
+          } else {
+            input.addEventListener("input", function () {
+              const value = input.value.trim();
+              const length = value.length;
+              const min = parseInt(input.getAttribute("min")) || 0;
+              const max = parseInt(input.getAttribute("max")) || Infinity;
+              if (!input.__validationStarted) {
+                if (input.type === "email") {
+                  if (isValid(fieldGroup)) input.__validationStarted = true;
+                } else if (
+                  (input.hasAttribute("min") && length >= min) ||
+                  (input.hasAttribute("max") && length <= max)
+                ) {
+                  input.__validationStarted = true;
+                }
+              }
+              if (input.__validationStarted) updateFieldStatus(fieldGroup);
+            });
+            input.addEventListener("blur", function () {
+              input.__validationStarted = true;
+              updateFieldStatus(fieldGroup);
+            });
+          }
+        }
+      });
+
+      dataSubmit.addEventListener("click", function () {
+        if (!validateAndStartLiveValidationForAll()) return;
+        if (isSpam()) {
+          alert("Form submitted too quickly. Please try again.");
+          return;
+        }
+        form.requestSubmit(realSubmitInput);
+      });
+
+      form.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+          event.preventDefault();
+          if (!validateAndStartLiveValidationForAll()) return;
+          if (isSpam()) {
+            alert("Form submitted too quickly. Please try again.");
+            return;
+          }
+          form.requestSubmit(realSubmitInput);
+        }
+      });
+    });
+  }
+
+  /**
+   * Osmo Accordion CSS Animation
+   * https://www.osmo.supply/resource/accordion-css-animation
+   */
+  function initAccordionCSS(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll("[data-accordion-css-init]").forEach((accordion) => {
+      if (accordion.dataset.osmoAccordionReady === "true") return;
+      accordion.dataset.osmoAccordionReady = "true";
+      const firstItem = accordion.querySelector("[data-accordion-status]");
+      if (firstItem && !accordion.querySelector('[data-accordion-status="active"]')) {
+        firstItem.setAttribute("data-accordion-status", "active");
+      }
+      const closeSiblings =
+        accordion.getAttribute("data-accordion-close-siblings") === "true";
+      accordion.addEventListener("click", (event) => {
+        const toggle = event.target.closest("[data-accordion-toggle]");
+        if (!toggle) return;
+        const singleAccordion = toggle.closest("[data-accordion-status]");
+        if (!singleAccordion) return;
+        const isActive =
+          singleAccordion.getAttribute("data-accordion-status") === "active";
+        singleAccordion.setAttribute(
+          "data-accordion-status",
+          isActive ? "not-active" : "active"
+        );
+        if (closeSiblings && !isActive) {
+          accordion
+            .querySelectorAll('[data-accordion-status="active"]')
+            .forEach((sibling) => {
+              if (sibling !== singleAccordion) {
+                sibling.setAttribute("data-accordion-status", "not-active");
+              }
+            });
+        }
+      });
+    });
+  }
+
+  /**
+   * Osmo Tab System with Autoplay Option
+   * https://www.osmo.supply/resource/tab-system-with-autoplay-option
+   */
+  let tabSystemCleanups = [];
+
+  function destroyTabSystem() {
+    tabSystemCleanups.forEach((fn) => {
+      try {
+        fn();
+      } catch (err) {
+        /* wrapper already gone with Barba */
+      }
+    });
+    tabSystemCleanups = [];
+    document.querySelectorAll('[data-tabs="wrapper"]').forEach((wrapper) => {
+      delete wrapper.dataset.osmoTabsReady;
+    });
+  }
+
+  function initTabSystem(root) {
+    if (typeof gsap === "undefined") return;
+    const scope = root && root.querySelectorAll ? root : document;
+    const wrappers = scope.querySelectorAll('[data-tabs="wrapper"]');
+
+    wrappers.forEach((wrapper) => {
+      if (wrapper.dataset.osmoTabsReady === "true") return;
+      wrapper.dataset.osmoTabsReady = "true";
+
+      const contentItems = wrapper.querySelectorAll('[data-tabs="content-item"]');
+      const visualItems = wrapper.querySelectorAll('[data-tabs="visual-item"]');
+      const autoplay = wrapper.dataset.tabsAutoplay === "true";
+      const autoplayDuration =
+        parseInt(wrapper.dataset.tabsAutoplayDuration, 10) || 5000;
+
+      let activeContent = null;
+      let activeVisual = null;
+      let isAnimating = false;
+      let progressBarTween = null;
+
+      function startProgressBar(index) {
+        if (progressBarTween) progressBarTween.kill();
+        const bar = contentItems[index]?.querySelector(
+          '[data-tabs="item-progress"]'
+        );
+        if (!bar) return;
+        gsap.set(bar, { scaleX: 0, transformOrigin: "left center" });
+        progressBarTween = gsap.to(bar, {
+          scaleX: 1,
+          duration: autoplayDuration / 1000,
+          ease: "power1.inOut",
+          onComplete: () => {
+            if (!isAnimating) {
+              const nextIndex = (index + 1) % contentItems.length;
+              switchTab(nextIndex);
+            }
+          },
+        });
+      }
+
+      function switchTab(index) {
+        if (isAnimating || contentItems[index] === activeContent) return;
+        isAnimating = true;
+        if (progressBarTween) progressBarTween.kill();
+
+        const outgoingContent = activeContent;
+        const outgoingVisual = activeVisual;
+        const outgoingBar = outgoingContent?.querySelector(
+          '[data-tabs="item-progress"]'
+        );
+        const incomingContent = contentItems[index];
+        const incomingVisual = visualItems[index];
+        const incomingBar = incomingContent.querySelector(
+          '[data-tabs="item-progress"]'
+        );
+
+        outgoingContent?.classList.remove("active");
+        outgoingVisual?.classList.remove("active");
+        incomingContent.classList.add("active");
+        incomingVisual?.classList.add("active");
+
+        const tl = gsap.timeline({
+          defaults: { duration: 0.65, ease: "power3" },
+          onComplete: () => {
+            activeContent = incomingContent;
+            activeVisual = incomingVisual;
+            isAnimating = false;
+            if (autoplay) startProgressBar(index);
+          },
+        });
+
+        if (outgoingContent) {
+          outgoingContent.classList.remove("active");
+          outgoingVisual?.classList.remove("active");
+          tl.set(outgoingBar, { transformOrigin: "right center" })
+            .to(outgoingBar, { scaleX: 0, duration: 0.3 }, 0)
+            .to(outgoingVisual, { autoAlpha: 0, xPercent: 3 }, 0)
+            .to(
+              outgoingContent.querySelector('[data-tabs="item-details"]'),
+              { height: 0 },
+              0
+            );
+        }
+
+        incomingContent.classList.add("active");
+        incomingVisual?.classList.add("active");
+        tl.fromTo(
+          incomingVisual,
+          { autoAlpha: 0, xPercent: 3 },
+          { autoAlpha: 1, xPercent: 0 },
+          0.3
+        )
+          .fromTo(
+            incomingContent.querySelector('[data-tabs="item-details"]'),
+            { height: 0 },
+            { height: "auto" },
+            0
+          )
+          .set(incomingBar, { scaleX: 0, transformOrigin: "left center" }, 0);
+      }
+
+      switchTab(0);
+      contentItems.forEach((item, i) =>
+        item.addEventListener("click", (event) => {
+          event.preventDefault();
+          if (item === activeContent) return;
+          switchTab(i);
+        })
+      );
+
+      tabSystemCleanups.push(() => {
+        if (progressBarTween) progressBarTween.kill();
+        gsap.killTweensOf(wrapper.querySelectorAll("*"));
+      });
+    });
+  }
+
+  /**
+   * Osmo Masked Text Reveal (line split)
+   * https://www.osmo.supply/resource/masked-text-reveal
+   * Skip Home video hero (.h1.is-home / [data-vimeo-bg-init]).
+   */
+  const splitConfig = {
+    lines: { duration: 0.8, stagger: 0.08 },
+    words: { duration: 0.6, stagger: 0.06 },
+    chars: { duration: 0.4, stagger: 0.01 },
+  };
+  let maskTextSplits = [];
+
+  function destroyMaskTextScrollReveal() {
+    maskTextSplits.forEach((instance) => {
+      try {
+        instance.revert?.();
+      } catch (err) {
+        /* SplitText already gone */
+      }
+    });
+    maskTextSplits = [];
+  }
+
+  function initMaskTextScrollReveal(root) {
+    if (!hasSplitText) return;
+    const scope = root && root.querySelectorAll ? root : document;
+    const run = () => {
+      scope.querySelectorAll('[data-split="heading"]').forEach((heading) => {
+        if (
+          heading.classList.contains("is-home") ||
+          heading.closest("[data-vimeo-bg-init]")
+        ) {
+          return;
+        }
+        const type = heading.dataset.splitReveal || "lines";
+        const typesToSplit =
+          type === "lines"
+            ? ["lines"]
+            : type === "words"
+              ? ["lines", "words"]
+              : ["lines", "words", "chars"];
+        gsap.set(heading, { autoAlpha: 1 });
+        const instance = SplitText.create(heading, {
+          type: typesToSplit.join(", "),
+          mask: "lines",
+          autoSplit: true,
+          linesClass: "line",
+          wordsClass: "word",
+          charsClass: "letter",
+          onSplit: function (splitInstance) {
+            const targets = splitInstance[type];
+            const config = splitConfig[type] || splitConfig.lines;
+            return gsap.from(targets, {
+              yPercent: 110,
+              duration: config.duration,
+              stagger: config.stagger,
+              ease: "expo.out",
+              scrollTrigger: {
+                trigger: heading,
+                start: "clamp(top 80%)",
+                once: true,
+              },
+            });
+          },
+        });
+        maskTextSplits.push(instance);
+      });
+    };
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(run);
+    } else {
+      run();
+    }
+  }
+
+  function initOsmoPageEffects(root) {
+    initFilterBasic(root);
+    initAdvancedFormValidation(root);
+    initAccordionCSS(root);
+    initTabSystem(root);
+    initMaskTextScrollReveal(root);
+  }
+
   function initOnceFunctions() {
     initLenis();
     if (onceFunctionsInitialized) return;
@@ -552,6 +1096,7 @@
     initScrollRuler(nextPage);
     initParallaxImageSlider(nextPage);
     initParallaxImageGalleryThumbnails(nextPage);
+    initOsmoPageEffects(nextPage);
   }
 
   function initBeforeEnterFunctions(next) {
@@ -570,6 +1115,7 @@
     initScrollRuler(nextPage);
     initParallaxImageSlider(nextPage);
     initParallaxImageGalleryThumbnails(nextPage);
+    initOsmoPageEffects(nextPage);
     if (hasLenis) updateLenis();
     if (hasScrollTrigger) refreshScrollTrigger();
   }
@@ -2315,6 +2861,8 @@
       destroyScrollRuler();
       destroyParallaxImageSlider();
       destroyParallaxImageGalleryThumbnails();
+      destroyTabSystem();
+      destroyMaskTextScrollReveal();
     });
 
     barba.hooks.afterLeave(() => {
