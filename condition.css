@@ -65,12 +65,21 @@ html body {
   /* !important: Webflow Body (All Pages) 18px is a tag style, not a class we can clear. .body copy class stays 18px. */
   font-size: var(--size-font) !important;
   height: auto;
-  overflow-x: clip;
-  overflow-y: visible;
+  overflow: visible;
 }
 
 html {
   height: auto;
+  overflow-x: clip;
+  overflow-y: auto;
+}
+
+/* Lenis stop/lock sets overflow:clip on html and preventDefault on wheel.
+   Keep the root scrollable even if stop() races; JS must still call start(). */
+html.lenis.lenis-stopped,
+html.lenis.lenis-locked {
+  overflow-x: clip !important;
+  overflow-y: auto !important;
 }
 
 html body .page_wrap,
@@ -85,14 +94,16 @@ html body .page_main,
 html body .hero_media,
 html body .hero_scrim,
 html body .vimeo-bg,
+html body .vimeo-bg iframe,
 html body .vimeo-bg__iframe-wrapper,
 html body .vimeo-bg__iframe,
 .hero_media,
 .hero_scrim,
 .vimeo-bg,
+.vimeo-bg iframe,
 .vimeo-bg__iframe-wrapper,
 .vimeo-bg__iframe {
-  pointer-events: none;
+  pointer-events: none !important;
 }
 
 /* Tablet — breakpoint 992 */
