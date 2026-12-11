@@ -1704,13 +1704,17 @@
    * Collection List IS the track ([data-parallax-slider] on .w-dyn-items).
    * Re-inits on Barba enter; destroy() on leave.
    *
-   * CMS images default to loading=lazy. Smooothy infinite does not clone
-   * nodes — it wraps the same slides with translateX — so lazy slides
-   * that sit off-screen never start and pop in as empty slots. Force
-   * eager before init so the loop is already filled.
+   * Osmo's resource ships six slides in markup. Smooothy infinite does not
+   * duplicate nodes — it teleports the same children with symmetricMod at
+   * n/2 slide-widths. A 3-item CMS list wraps on-screen: empty slot on the
+   * far side, then the next photo pops in when that threshold is crossed.
+   * After CMS renders, clone slides (resolved img src, not empty srcset)
+   * until the track matches Osmo's count / fills past the wrap.
    */
 
   const PARALLAX_SLIDER_CLEANUPS = [];
+  const PARALLAX_CLONE_ATTR = "data-parallax-clone";
+  const PARALLAX_OSMO_SLIDE_COUNT = 6;
 
   function hasSmooothy() {
     return typeof window.Smooothy === "function";
@@ -1727,17 +1731,66 @@
     }
   }
 
+  function resolvedParallaxSrc(img) {
+    return img.currentSrc || img.getAttribute("src") || "";
+  }
+
+  function hydrateParallaxImage(img, resolvedSrc) {
+    img.loading = "eager";
+    img.setAttribute("fetchpriority", "high");
+    img.decoding = "async";
+    img.removeAttribute("srcset");
+    img.removeAttribute("sizes");
+    img.removeAttribute("data-src");
+    img.removeAttribute("data-srcset");
+    if (resolvedSrc) img.src = resolvedSrc;
+  }
+
   function eagerLoadParallaxImages(wrapper) {
     wrapper.querySelectorAll("img").forEach((img) => {
-      img.loading = "eager";
-      img.setAttribute("fetchpriority", "high");
-      img.decoding = "async";
-      img.setAttribute("sizes", "(max-width: 767px) 72vw, 52em");
-      if (img.complete) return;
-      const srcset = img.getAttribute("srcset");
-      if (srcset) img.setAttribute("srcset", srcset);
-      if (img.src) img.src = img.src;
+      hydrateParallaxImage(img, resolvedParallaxSrc(img));
     });
+  }
+
+  function clearParallaxClones(wrapper) {
+    wrapper.querySelectorAll(`[${PARALLAX_CLONE_ATTR}]`).forEach((node) => {
+      node.remove();
+    });
+  }
+
+  function cloneParallaxSlide(source) {
+    const clone = source.cloneNode(true);
+    clone.setAttribute(PARALLAX_CLONE_ATTR, "true");
+    clone.setAttribute("aria-hidden", "true");
+    clone.removeAttribute("id");
+    clone.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+    const sourceImgs = source.querySelectorAll("img");
+    clone.querySelectorAll("img").forEach((img, i) => {
+      hydrateParallaxImage(img, resolvedParallaxSrc(sourceImgs[i] || img));
+    });
+    return clone;
+  }
+
+  function fillParallaxTrack(wrapper) {
+    clearParallaxClones(wrapper);
+    const originals = [...wrapper.children];
+    const count = originals.length;
+    if (!count) return originals;
+
+    const itemWidth = originals[0].getBoundingClientRect().width;
+    const viewport = wrapper.clientWidth || window.innerWidth || 1440;
+    const slideW = itemWidth > 1 ? itemWidth : Math.max(viewport / 3, 1);
+    const minForWrap = Math.ceil(viewport / slideW + 2);
+    let target = Math.max(PARALLAX_OSMO_SLIDE_COUNT, minForWrap, count);
+    const remainder = target % count;
+    if (remainder) target += count - remainder;
+    target = Math.min(target, count * 6);
+
+    while (wrapper.children.length < target) {
+      const source = originals[wrapper.children.length % count];
+      wrapper.appendChild(cloneParallaxSlide(source));
+    }
+    return [...wrapper.children];
   }
 
   function initParallaxImageSlider(root) {
@@ -1753,13 +1806,6 @@
       const wrapper = groupEl.querySelector("[data-parallax-slider]");
       if (!wrapper || !wrapper.children.length) return;
 
-      eagerLoadParallaxImages(wrapper);
-      groupEl.setAttribute("data-parallax-ready", "true");
-
-      const parallaxItems = [...wrapper.children].map((slide) =>
-        slide.querySelector("[data-parallax-inner]")
-      );
-
       const amountAttr = wrapper.getAttribute("data-parallax-amount");
       const amount = amountAttr !== null ? parseFloat(amountAttr) : 12;
       const snap = wrapper.getAttribute("data-parallax-snap") !== "false";
@@ -1768,6 +1814,14 @@
       const lerpAttr = wrapper.getAttribute("data-parallax-lerp");
       const lerp = lerpAttr !== null ? parseFloat(lerpAttr) : 0.3;
       const maxOffset = 25;
+
+      eagerLoadParallaxImages(wrapper);
+      if (infinite) fillParallaxTrack(wrapper);
+      groupEl.setAttribute("data-parallax-ready", "true");
+
+      const parallaxItems = [...wrapper.children].map((slide) =>
+        slide.querySelector("[data-parallax-inner]")
+      );
 
       const slider = new window.Smooothy(wrapper, {
         infinite,
@@ -1796,6 +1850,7 @@
         } catch (err) {
           /* already torn down */
         }
+        clearParallaxClones(wrapper);
         groupEl.removeAttribute("data-parallax-ready");
         parallaxItems.forEach((item) => {
           if (item) item.style.transform = "";
