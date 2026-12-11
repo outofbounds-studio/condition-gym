@@ -106,7 +106,16 @@
   function resetPage(container) {
     window.scrollTo(0, 0);
 
-    gsap.set(container, { clearProps: "all" });
+    if (container) {
+      gsap.set(container, { clearProps: "all" });
+      container.style.removeProperty("position");
+      container.style.removeProperty("top");
+      container.style.removeProperty("left");
+      container.style.removeProperty("right");
+      container.style.removeProperty("transform");
+      container.style.removeProperty("opacity");
+      container.style.removeProperty("visibility");
+    }
 
     if (hasLenis && lenis) {
       lenis.resize();
@@ -118,7 +127,7 @@
     window.scrollTo(0, 0);
 
     if (hasLenis && lenis) {
-      lenis.scrollTo(0, { immediate: true, force: true, lock: true });
+      lenis.scrollTo(0, { immediate: true, force: true });
     }
   }
 
@@ -999,12 +1008,19 @@
    * PAGE TRANSITIONS — shutter
    */
 
+  function timelineToPromise(tl) {
+    return new Promise((resolve) => {
+      tl.eventCallback("onComplete", resolve);
+      if (!tl.duration()) resolve();
+    });
+  }
+
   function runPageOnceAnimation(next) {
     const { transitionPanel } = getTransitionElements();
     if (!transitionPanel) {
       const tl = gsap.timeline();
       tl.call(() => resetPage(next));
-      return tl;
+      return timelineToPromise(tl);
     }
 
     generateShutters(transitionPanel);
@@ -1014,7 +1030,7 @@
 
     if (getReducedMotion()) {
       tl.call(() => resetPage(next));
-      return tl;
+      return timelineToPromise(tl);
     }
 
     tl.set(
@@ -1069,7 +1085,7 @@
     tl.add("pageReady");
     tl.call(() => resetPage(next), null, "pageReady");
 
-    return tl;
+    return timelineToPromise(tl);
   }
 
   function runPageLeaveAnimation(current, next) {
@@ -1235,14 +1251,16 @@
 
   function initBarba() {
     barba.hooks.beforeEnter((data) => {
-      gsap.set(data.next.container, {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-      });
-
-      stopLenis();
+      const isTransition = Boolean(data.current?.container);
+      if (isTransition) {
+        gsap.set(data.next.container, {
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+        });
+        stopLenis();
+      }
       closeNavChrome();
       initBeforeEnterFunctions(data.next.container);
       applyThemeFrom(data.next.container);
@@ -1263,6 +1281,7 @@
     });
 
     barba.hooks.afterEnter((data) => {
+      resetPage(data.next.container);
       initAfterEnterFunctions(data.next.container);
 
       if (hasLenis) {

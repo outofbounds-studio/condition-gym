@@ -64,6 +64,35 @@ body,
 html body {
   /* !important: Webflow Body (All Pages) 18px is a tag style, not a class we can clear. .body copy class stays 18px. */
   font-size: var(--size-font) !important;
+  height: auto;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+html {
+  height: auto;
+}
+
+html body .page_wrap,
+html body .page_main,
+.page_wrap,
+.page_main {
+  overflow: visible;
+  height: auto;
+}
+
+/* Vimeo cover must not steal wheel/touch from the document. */
+html body .hero_media,
+html body .hero_scrim,
+html body .vimeo-bg,
+html body .vimeo-bg__iframe-wrapper,
+html body .vimeo-bg__iframe,
+.hero_media,
+.hero_scrim,
+.vimeo-bg,
+.vimeo-bg__iframe-wrapper,
+.vimeo-bg__iframe {
+  pointer-events: none;
 }
 
 /* Tablet — breakpoint 992 */
