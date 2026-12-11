@@ -696,6 +696,7 @@
    * The later reviews carousel can reuse this with multiple items.
    * Osmo prev/next are <button data-prev/data-next> (or href="#"). Never a
    * section-id hash — that jumps the page even with click preventDefault.
+   * [data-current] updates at the start of goTo; Osmo waits for onComplete.
    */
 
   const LINE_REVEAL_BOUND = "lineRevealBound";
@@ -788,8 +789,8 @@
         });
       }
 
-      function updateCounter() {
-        if (elCurrent) elCurrent.textContent = String(activeIndex + 1);
+      function updateCounter(index = activeIndex) {
+        if (elCurrent) elCurrent.textContent = String(index + 1);
       }
 
       function startAutoplay() {
@@ -929,12 +930,13 @@
         const outgoingSlide = slides[activeIndex];
         const incomingSlide = slides[nextIndex];
 
+        updateCounter(nextIndex);
+
         const tl = gsap.timeline({
           onComplete: () => {
             setSlideState(activeIndex, false);
             setSlideState(nextIndex, true);
             activeIndex = nextIndex;
-            updateCounter();
             isAnimating = false;
           },
         });
