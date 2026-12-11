@@ -70,7 +70,7 @@ Home hero video uses [Osmo Vimeo Background Video BASIC](https://www.osmo.supply
 
 `condition.css` includes [Osmo browser font smoothing](https://www.osmo.supply/resource/browser-font-smoothing) on `html, body` (`-webkit-font-smoothing: antialiased`; `-moz-osx-font-smoothing: grayscale`).
 
-`condition.css` includes the [Osmo scaling system](https://www.osmo.supply/resource/scaling-system) as-is: `--size-unit: 16`, `--size-container`, `--size-font: calc(var(--size-container) / (var(--size-container-ideal) / var(--size-unit)))`, and `body { font-size: var(--size-font) }`. Artboards **1440px desktop** / **390px mobile**. Container scaling stops at **992px / 768px / 480px** (991px / 767px / 479px max-width queries).
+`condition.css` includes the [Osmo scaling system](https://www.osmo.supply/resource/scaling-system): `--size-unit: 16`, `--size-container`, `--size-font: calc(var(--size-container) / (var(--size-container-ideal) / var(--size-unit)))`, and `body { font-size: var(--size-font) !important }` so Webflow Body (All Pages) 18px cannot win. Artboards **1440px desktop** / **390px mobile**. Container scaling stops at **992px / 768px / 480px** (991px / 767px / 479px max-width queries).
 
 **Headings** — `em` on Webflow classes (Style panel), not GitHub: `h1 is-home` **6em**, `h1` **4.5em**, `h2` **3.25em**; ≤767px **2.75em** / **2em**. That is 96 / 72 / 52px at 1440 when body is `--size-font`.
 

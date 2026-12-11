@@ -62,7 +62,8 @@ body {
 
 body,
 html body {
-  font-size: var(--size-font);
+  /* !important: Webflow Body (All Pages) 18px is a tag style, not a class we can clear. .body copy class stays 18px. */
+  font-size: var(--size-font) !important;
 }
 
 /* Tablet — breakpoint 992 */
