@@ -869,3 +869,218 @@ html body .quote_star,
     transform: none !important;
   }
 }
+
+/* ------------------------- Stacking Cards 3D (CSS) by Osmo [https://osmo.supply/] ----- */
+/* https://www.osmo.supply/resource/stacking-cards-3d-css
+   Motion only. Condition chrome (ink/bone/teal, 22px radius, type, photos) lives in Designer.
+   The Gym zones only — do not put .card-stack on the gallery (gallery is Smooothy). */
+html body .card-stack,
+.card-stack {
+  --stack-row: 100svh;
+  --stack-top: 10svh;
+  --stack-card-height: calc(var(--stack-row) - 2 * var(--stack-top));
+  view-timeline-name: --card-stack;
+  grid-auto-rows: var(--stack-row);
+  width: 100%;
+  display: grid;
+  position: relative;
+}
+
+html body .card-stack__item,
+.card-stack__item {
+  transform-origin: 50% 100%;
+  top: var(--stack-top);
+  height: var(--stack-card-height);
+  position: sticky;
+  overflow: hidden;
+}
+
+.card-stack__item:nth-child(1) { --stack-i: 1; }
+.card-stack__item:nth-child(2) { --stack-i: 2; }
+.card-stack__item:nth-child(3) { --stack-i: 3; }
+.card-stack__item:nth-child(4) { --stack-i: 4; }
+.card-stack__item:nth-child(5) { --stack-i: 5; }
+
+@supports (width: calc(sibling-index() * 1px)) {
+  .card-stack__item {
+    --stack-i: sibling-index();
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .card-stack__item {
+    animation: card-stack-away linear forwards;
+    animation-timeline: --card-stack;
+    animation-range:
+      exit-crossing calc(var(--stack-i, 1) * var(--stack-row) - 100svh)
+      exit-crossing calc(var(--stack-i, 1) * var(--stack-row) - var(--stack-top));
+  }
+
+  .card-stack__item:last-of-type {
+    animation: none;
+  }
+}
+
+@keyframes card-stack-away {
+  to {
+    transform: perspective(60em) rotateX(25deg) scale(0.85);
+    filter: brightness(0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .card-stack__item,
+  .card-stack__item {
+    animation: none;
+  }
+}
+
+/* ------------------------- Scroll Ruler by Osmo [https://osmo.supply/] ----- */
+/* https://www.osmo.supply/resource/scroll-ruler
+   As-is ticks/wave/labels. Condition chrome: bone + teal, DM Mono.
+   Markup lives on The Gym zones only. data-scroll-ruler-parts targets zone cards,
+   not the gallery. */
+[data-scroll-ruler-init] {
+  --scroll-ruler-color: #f4f2ee;
+  --scroll-ruler-accent: #6cc8c0;
+}
+
+html body .scroll-ruler,
+.scroll-ruler {
+  --scroll-ruler-color: #f4f2ee;
+  --scroll-ruler-accent: #6cc8c0;
+  z-index: 50;
+  color: var(--scroll-ruler-color);
+  padding-left: 1.25em;
+  padding-right: 2.5em;
+  position: fixed;
+  top: 20svh;
+  bottom: 20svh;
+  left: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: opacity 0.6s ease;
+}
+
+html body .scroll-ruler[data-scroll-ruler-status="idle"],
+.scroll-ruler[data-scroll-ruler-status="idle"] {
+  opacity: 0.4;
+}
+
+html body .scroll-ruler__list,
+.scroll-ruler__list {
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  height: 100%;
+  display: flex;
+}
+
+html body .scroll-ruler__tick,
+.scroll-ruler__tick {
+  opacity: 0.3;
+  transform-origin: 0%;
+  background-color: currentColor;
+  width: 0.75em;
+  height: 1px;
+}
+
+html body .scroll-ruler__tick[data-scroll-ruler-size="mid"],
+.scroll-ruler__tick[data-scroll-ruler-size="mid"] {
+  width: 1.125em;
+}
+
+html body .scroll-ruler__tick[data-scroll-ruler-size="major"],
+.scroll-ruler__tick[data-scroll-ruler-size="major"] {
+  width: 1.5em;
+}
+
+html body .scroll-ruler__tick[data-scroll-ruler-status="passed"],
+.scroll-ruler__tick[data-scroll-ruler-status="passed"] {
+  opacity: 0.9;
+}
+
+html body .scroll-ruler__tick[data-scroll-ruler-status="current"],
+.scroll-ruler__tick[data-scroll-ruler-status="current"] {
+  opacity: 1;
+  background-color: var(--scroll-ruler-accent);
+}
+
+html body .scroll-ruler__labels,
+.scroll-ruler__labels {
+  pointer-events: none;
+  position: absolute;
+  inset: 0%;
+}
+
+html body .scroll-ruler__label,
+.scroll-ruler__label {
+  pointer-events: auto;
+  opacity: 0.45;
+  color: inherit;
+  white-space: nowrap;
+  background-color: transparent;
+  border-style: none;
+  padding: 0.375em 0.5em;
+  font-family: var(--font-mono);
+  font-size: 0.6875em;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  position: absolute;
+  top: 0;
+  left: 4.25em;
+  cursor: pointer;
+}
+
+html body .scroll-ruler__label:hover,
+.scroll-ruler__label:hover {
+  opacity: 1;
+}
+
+html body .scroll-ruler__label:focus-visible,
+.scroll-ruler__label:focus-visible {
+  opacity: 1;
+  outline: 1px solid currentColor;
+  outline-offset: 0.125em;
+}
+
+html body .scroll-ruler__label[data-scroll-ruler-status="active"],
+.scroll-ruler__label[data-scroll-ruler-status="active"] {
+  opacity: 1;
+  color: var(--scroll-ruler-accent);
+}
+
+/* Index chrome on the zone stack (Jamie Figma), not a page-left rail. */
+html body .zones_stage .scroll-ruler,
+.zones_stage .scroll-ruler {
+  position: sticky;
+  top: 20svh;
+  bottom: auto;
+  left: auto;
+  height: min(32em, 60svh);
+  padding-left: 0;
+  padding-right: 0;
+  align-self: start;
+  z-index: 2;
+}
+
+@media screen and (max-width: 767px) {
+  html body .scroll-ruler__labels,
+  .scroll-ruler__labels {
+    display: none;
+  }
+
+  html body .zones_stage .scroll-ruler,
+  .zones_stage .scroll-ruler {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .scroll-ruler,
+  .scroll-ruler {
+    transition: none;
+  }
+}

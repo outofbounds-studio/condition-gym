@@ -548,6 +548,7 @@
     initVimeoBGVideo(nextPage);
     initLineRevealWhenReady(nextPage);
     initContentRevealScroll(nextPage);
+    initScrollRuler(nextPage);
   }
 
   function initBeforeEnterFunctions(next) {
@@ -563,6 +564,7 @@
     initVimeoBGVideo(nextPage);
     initLineRevealWhenReady(nextPage);
     initContentRevealScroll(nextPage);
+    initScrollRuler(nextPage);
     if (hasLenis) updateLenis();
     if (hasScrollTrigger) refreshScrollTrigger();
   }
@@ -1287,6 +1289,355 @@
   }
 
   /**
+   * Scroll Ruler by Osmo [https://osmo.supply/]
+   * https://www.osmo.supply/resource/scroll-ruler
+   *
+   * Algorithm as-is (65 ticks, wave, cursor, parts, labels).
+   * Parts are queried inside the ruler's section so the gallery
+   * (Smooothy) never shares this motion. Re-inits on Barba enter.
+   */
+
+  const SCROLL_RULER_CLEANUPS = [];
+
+  function destroyScrollRuler() {
+    while (SCROLL_RULER_CLEANUPS.length) {
+      const cleanup = SCROLL_RULER_CLEANUPS.pop();
+      try {
+        cleanup();
+      } catch (err) {
+        /* ruler already gone with the Barba container */
+      }
+    }
+  }
+
+  function initScrollRuler(root) {
+    if (typeof gsap === "undefined") return;
+
+    const scope = root && root.querySelectorAll ? root : document;
+    const rulers = scope.querySelectorAll("[data-scroll-ruler-init]");
+    if (!rulers.length) return;
+
+    rulers.forEach((rulerRoot) => {
+      if (rulerRoot.getAttribute("data-scroll-ruler-ready") === "true") return;
+      rulerRoot.setAttribute("data-scroll-ruler-ready", "true");
+
+      const tickCount = 65;
+      const waveSize = 0.6;
+      const waveWidth = 0.035;
+      const speedBoost = 1;
+      const cursorSize = 1.2;
+      const cursorWidth = 0.06;
+      const idleDelay = 1.2;
+
+      const list = rulerRoot.querySelector("[data-scroll-ruler-list]");
+      const tickBlueprint = list?.querySelector("[data-scroll-ruler-tick]");
+      const labelWrap = rulerRoot.querySelector("[data-scroll-ruler-labels]");
+      const labelBlueprint = labelWrap
+        ? labelWrap.querySelector("[data-scroll-ruler-label]")
+        : null;
+      if (!list || !tickBlueprint) return;
+
+      const partSelector = rulerRoot.getAttribute("data-scroll-ruler-parts");
+      const partRoot = rulerRoot.closest("section") || scope;
+      const parts = partSelector
+        ? [...partRoot.querySelectorAll(partSelector)]
+        : [];
+      const usingParts = parts.length > 0;
+
+      if (!usingParts) rulerRoot.setAttribute("aria-hidden", "true");
+
+      tickBlueprint.remove();
+      if (labelBlueprint) labelBlueprint.remove();
+
+      const ticks = [];
+      for (let i = 0; i < tickCount; i++) {
+        const tick = tickBlueprint.cloneNode(true);
+        list.appendChild(tick);
+        ticks.push(tick);
+      }
+
+      const tickSetters = ticks.map((tick) => gsap.quickSetter(tick, "scaleX"));
+      const tickPositions = ticks.map((tick, index) => index / (tickCount - 1));
+      const tickStatus = ticks.map(() => "");
+      const values = ticks.map(() => 0);
+
+      const labels = [];
+      if (usingParts && labelBlueprint) {
+        parts.forEach((part, partIndex) => {
+          const label = labelBlueprint.cloneNode(true);
+          label.textContent =
+            part.getAttribute("data-scroll-ruler-name") ||
+            String(partIndex + 1).padStart(2, "0");
+          label.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            scrollToPart(partIndex);
+          });
+          labelWrap.appendChild(label);
+          labels.push({
+            element: label,
+            partIndex: partIndex,
+            tickIndex: 0,
+            tickWidth: 0,
+            setX: gsap.quickSetter(label, "x", "px"),
+          });
+        });
+      }
+
+      let rangeStart = 0;
+      let rangeLength = 1;
+      let partStarts = [];
+      let lastScroll = window.scrollY;
+      let speed = 0;
+      let currentIndex = null;
+      let activePart = null;
+      let pointerPosition = 0.5;
+      let cursorTarget = 0;
+      let cursorStrength = 0;
+      let lastActive = 0;
+      let rootStatus = "";
+      let reduceMotion = getReducedMotion();
+
+      function gaussian(distance, width) {
+        return Math.exp(-(distance * distance) / (2 * width * width));
+      }
+
+      function measure() {
+        const scrollY = window.scrollY;
+
+        if (usingParts) {
+          const tops = parts.map(
+            (part) => part.getBoundingClientRect().top + scrollY
+          );
+          const end =
+            parts[parts.length - 1].getBoundingClientRect().bottom + scrollY;
+          rangeStart = Math.max(tops[0], window.innerHeight / 2);
+          rangeLength = Math.max(
+            Math.min(
+              end,
+              document.documentElement.scrollHeight - window.innerHeight / 2
+            ) - rangeStart,
+            1
+          );
+          partStarts = tops.map((top) =>
+            gsap.utils.clamp(0, 1, (top - rangeStart) / rangeLength)
+          );
+        } else {
+          rangeStart = 0;
+          rangeLength = Math.max(
+            document.documentElement.scrollHeight - window.innerHeight,
+            1
+          );
+        }
+
+        const partTicks = partStarts.map((start) =>
+          Math.round(start * (tickCount - 1))
+        );
+
+        ticks.forEach((tick, index) => {
+          let size = index % 5 === 0 ? "mid" : "minor";
+          if (usingParts ? partTicks.includes(index) : index % 10 === 0) {
+            size = "major";
+          }
+          tick.setAttribute("data-scroll-ruler-size", size);
+        });
+
+        let lastLabelY = -Infinity;
+        labels.forEach((label) => {
+          const tick = ticks[partTicks[label.partIndex]];
+          if (!tick) return;
+          const y = tick.offsetTop + tick.offsetHeight / 2;
+          label.element.hidden = false;
+          label.tickIndex = partTicks[label.partIndex];
+          label.tickWidth = tick.offsetWidth;
+
+          if (y - lastLabelY < label.element.offsetHeight * 1.1) {
+            label.element.hidden = true;
+            return;
+          }
+
+          lastLabelY = y;
+          gsap.set(label.element, {
+            y: y,
+            yPercent: -50,
+          });
+        });
+
+        currentIndex = null;
+      }
+
+      function scrollToPosition(top) {
+        window.scrollTo({
+          top: top,
+          behavior: reduceMotion ? "auto" : "smooth",
+        });
+      }
+
+      function scrollToPart(partIndex) {
+        scrollToPosition(
+          parts[partIndex].getBoundingClientRect().top + window.scrollY
+        );
+      }
+
+      function findPart(position) {
+        let partIndex = 0;
+        partStarts.forEach((start, index) => {
+          if (start <= position) partIndex = index;
+        });
+        return partIndex;
+      }
+
+      function update(time) {
+        const frame = Math.min(gsap.ticker.deltaRatio(60), 3);
+        const scrollY = window.scrollY;
+        const scrollDelta = scrollY - lastScroll;
+        lastScroll = scrollY;
+
+        const speedNow = reduceMotion
+          ? 0
+          : Math.min(
+              Math.abs(scrollDelta) / window.innerHeight / frame / 0.04,
+              1
+            );
+        const speedEase = speedNow > speed ? 0.3 : 0.05;
+        speed += (speedNow - speed) * Math.min(speedEase * frame, 1);
+
+        const rawMarker = usingParts
+          ? (scrollY + window.innerHeight / 2 - rangeStart) / rangeLength
+          : scrollY / rangeLength;
+        const marker = gsap.utils.clamp(0, 1, rawMarker);
+        const insideRange = rawMarker >= 0 && rawMarker <= 1;
+
+        cursorStrength +=
+          (cursorTarget - cursorStrength) * Math.min(0.15 * frame, 1);
+
+        const waveAmount = waveSize * (1 + speedBoost * speed);
+        const waveSpread = waveWidth * (1 + speedBoost * 0.8 * speed);
+        const follow = reduceMotion ? 1 : Math.min(0.2 * frame, 1);
+
+        for (let i = 0; i < tickCount; i++) {
+          let target = waveAmount * gaussian(tickPositions[i] - marker, waveSpread);
+          if (cursorSize > 0) {
+            target +=
+              cursorSize *
+              cursorStrength *
+              gaussian(tickPositions[i] - pointerPosition, cursorWidth);
+          }
+          values[i] += (target - values[i]) * follow;
+          tickSetters[i](1 + values[i]);
+        }
+
+        const nextIndex = insideRange ? Math.round(marker * (tickCount - 1)) : -1;
+        if (nextIndex !== currentIndex) {
+          currentIndex = nextIndex;
+          ticks.forEach((tick, index) => {
+            let status = "upcoming";
+            if (index === currentIndex) status = "current";
+            else if (rawMarker > 0 && tickPositions[index] <= marker) {
+              status = "passed";
+            }
+            if (tickStatus[index] === status) return;
+            tickStatus[index] = status;
+            tick.setAttribute("data-scroll-ruler-status", status);
+          });
+        }
+
+        const nextPart = usingParts && insideRange ? findPart(marker) : -1;
+        if (nextPart !== activePart) {
+          activePart = nextPart;
+          labels.forEach((label) => {
+            label.element.setAttribute(
+              "data-scroll-ruler-status",
+              label.partIndex === activePart ? "active" : "inactive"
+            );
+          });
+        }
+
+        labels.forEach((label) =>
+          label.setX(values[label.tickIndex] * label.tickWidth)
+        );
+
+        if (
+          speed > 0.02 ||
+          cursorStrength > 0.1 ||
+          rulerRoot.matches(":focus-within")
+        ) {
+          lastActive = time;
+        }
+        const nextStatus =
+          time - lastActive < idleDelay ? "active" : "idle";
+        if (nextStatus !== rootStatus) {
+          rootStatus = nextStatus;
+          rulerRoot.setAttribute("data-scroll-ruler-status", rootStatus);
+        }
+      }
+
+      function onPointerMove(event) {
+        if (event.pointerType !== "mouse") return;
+        const rect = list.getBoundingClientRect();
+        const reach = rect.height * 0.25;
+        const distance = Math.max(
+          event.clientX - rect.left - rulerRoot.offsetWidth * 0.5,
+          0
+        );
+        cursorTarget = gsap.utils.clamp(0, 1, 1 - distance / reach);
+        pointerPosition = (event.clientY - rect.top) / rect.height;
+      }
+
+      function onPointerLeave() {
+        cursorTarget = 0;
+      }
+
+      function onRootClick(event) {
+        const rect = list.getBoundingClientRect();
+        const position = gsap.utils.clamp(
+          0,
+          1,
+          (event.clientY - rect.top) / rect.height
+        );
+        if (usingParts) scrollToPart(findPart(position));
+        else scrollToPosition(position * rangeLength);
+      }
+
+      window.addEventListener("pointermove", onPointerMove);
+      document.documentElement.addEventListener("pointerleave", onPointerLeave);
+      rulerRoot.addEventListener("click", onRootClick);
+
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        reduceMotion = true;
+        return () => {
+          reduceMotion = getReducedMotion();
+        };
+      });
+
+      let resizeTimer;
+      const resizeObserver = new ResizeObserver(() => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(measure, 100);
+      });
+      resizeObserver.observe(document.body);
+      resizeObserver.observe(rulerRoot);
+
+      measure();
+      gsap.ticker.add(update);
+
+      SCROLL_RULER_CLEANUPS.push(() => {
+        gsap.ticker.remove(update);
+        window.removeEventListener("pointermove", onPointerMove);
+        document.documentElement.removeEventListener(
+          "pointerleave",
+          onPointerLeave
+        );
+        rulerRoot.removeEventListener("click", onRootClick);
+        resizeObserver.disconnect();
+        clearTimeout(resizeTimer);
+        mm.revert();
+      });
+    });
+  }
+
+  /**
    * PAGE TRANSITIONS — shutter
    */
 
@@ -1553,6 +1904,7 @@
       destroyVimeoBGVideo(data.current.container);
       destroyLineRevealTestimonials(data.current.container);
       destroyContentRevealScroll();
+      destroyScrollRuler();
     });
 
     barba.hooks.afterLeave(() => {
