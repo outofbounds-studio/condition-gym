@@ -23,6 +23,7 @@ Hosted assets for the Condition Gym Webflow site (Barba + Lenis + Osmo shutter t
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/CustomEase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/SplitText.min.js"></script>
 <script src="https://player.vimeo.com/api/player.js"></script>
+<script src="https://unpkg.com/smooothy"></script>
 <script src="https://outofbounds-studio.github.io/condition-gym/condition.js"></script>
 ```
 
@@ -76,6 +77,8 @@ Home **reviews** reuse the same line-reveal with five slides (`data-autoplay="tr
 Sitewide **Elements Reveal on Scroll** uses [Osmo Elements Reveal on Scroll](https://www.osmo.supply/resource/elements-reveal-on-scroll) as-is. Put `data-reveal-group` on each section group in Designer (not a GitHub clone). Defaults: `2em`, stagger `100` ms, start `top 80%`, once. Home **hero video is skipped** (`section.is-hero`). Home **The room** plus coach, sessions, memberships, reviews, and CTA carry the attr. Nested columns/grids use `data-reveal-group-nested`. `condition.js` re-inits on Barba enter and respects `prefers-reduced-motion`. Do not paste the Osmo clone into Webflow.
 
 The Gym **Zone by zone** mixes [Osmo Stacking Cards 3D (CSS)](https://www.osmo.supply/resource/stacking-cards-3d-css) and [Osmo Scroll Ruler](https://www.osmo.supply/resource/scroll-ruler) as-is. Stack motion is CSS (`view-timeline`, sticky, `card-stack-away`). Fill mode is `both` (Osmo demo uses `forwards`) so the named timeline seeks backwards when scrolling up. The ruler is index chrome on that stack (`[data-scroll-ruler-init][data-scroll-ruler-parts="[data-scroll-ruler-name]"]`); parts are queried inside the section so the gallery (Smooothy) never shares this motion. Stops use each card's layout top so **Treatment** is the last label (Figma). `condition.js` inits the ruler on Barba enter and tears it down on leave. Label clicks `preventDefault` because Designer stores the Osmo blueprint as a Link (`href="#"`), not a `<button>`. Condition chrome (ink/bone/teal, 22px cards, Archivo + DM Mono) lives in Designer. Do not paste the Osmo clones into Webflow.
+
+The Gym **Inside the gym** gallery uses [Osmo Parallax Image Slider (Smooothy)](https://www.osmo.supply/resource/parallax-image-slider-smooothy) as-is. `smooothy` must load **before** `condition.js` (Osmo: `https://unpkg.com/smooothy`). Markup: `[data-parallax-init][data-lenis-prevent]` around a Collection List whose **list** (`w-dyn-items`) is `[data-parallax-slider][data-parallax-infinite=true][data-parallax-amount=10][data-parallax-snap=false]`. Collection Items are the slides — do not wrap a Collection List inside a static track (that extra wrapper breaks `wrapper.children`). Caption sits outside `[data-parallax-inner]` so it does not parallax. `condition.js` inits on Barba enter and `destroy()`s on leave. Condition chrome (22px tiles, DM Mono caption plate) lives in Designer. Do not paste the Osmo clone into Webflow. Rickie adds/edits slides in the **Gym gallery** CMS collection.
 
 ## Typography & scaling (Osmo)
 
