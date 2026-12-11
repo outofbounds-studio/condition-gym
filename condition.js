@@ -1659,6 +1659,11 @@
    * Algorithm as-is (Smooothy + gsap.ticker + parallaxValues).
    * Collection List IS the track ([data-parallax-slider] on .w-dyn-items).
    * Re-inits on Barba enter; destroy() on leave.
+   *
+   * CMS images default to loading=lazy. Smooothy infinite does not clone
+   * nodes — it wraps the same slides with translateX — so lazy slides
+   * that sit off-screen never start and pop in as empty slots. Force
+   * eager before init so the loop is already filled.
    */
 
   const PARALLAX_SLIDER_CLEANUPS = [];
@@ -1678,6 +1683,19 @@
     }
   }
 
+  function eagerLoadParallaxImages(wrapper) {
+    wrapper.querySelectorAll("img").forEach((img) => {
+      img.loading = "eager";
+      img.setAttribute("fetchpriority", "high");
+      img.decoding = "async";
+      img.setAttribute("sizes", "(max-width: 767px) 72vw, 52em");
+      if (img.complete) return;
+      const srcset = img.getAttribute("srcset");
+      if (srcset) img.setAttribute("srcset", srcset);
+      if (img.src) img.src = img.src;
+    });
+  }
+
   function initParallaxImageSlider(root) {
     if (!hasSmooothy() || typeof gsap === "undefined") return;
 
@@ -1691,6 +1709,7 @@
       const wrapper = groupEl.querySelector("[data-parallax-slider]");
       if (!wrapper || !wrapper.children.length) return;
 
+      eagerLoadParallaxImages(wrapper);
       groupEl.setAttribute("data-parallax-ready", "true");
 
       const parallaxItems = [...wrapper.children].map((slide) =>
