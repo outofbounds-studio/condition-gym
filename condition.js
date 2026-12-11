@@ -240,21 +240,25 @@
     instance.animate = createLenisAnimate();
   }
 
+  /**
+   * Lenis Smooth Scroll Setup by Osmo [https://osmo.supply/]
+   * https://www.osmo.supply/resource/lenis-smooth-scroll-setup
+   *
+   * GSAP ScrollTrigger variant (not autoRaf). Constructor defaults only —
+   * lerp 0.1, wheelMultiplier 1, no duration. Do not slow past those.
+   * Webflow already loads lenis@1.3.17; repairLenisAnimate is the PR #8
+   * SplitText global-`e` patch so trackpad does not die.
+   */
   function initLenis() {
     if (lenis || !hasLenis) return;
 
-    lenis = new Lenis({
-      lerp: 0.165,
-      wheelMultiplier: 1.25,
-      smoothWheel: true,
-      syncTouch: false,
-      autoResize: true,
-      naiveDimensions: true,
-    });
+    lenis = new Lenis();
     repairLenisAnimate(lenis);
 
+    if (hasScrollTrigger) {
+      lenis.on("scroll", ScrollTrigger.update);
+    }
     lenis.on("scroll", ({ scroll, direction }) => {
-      if (hasScrollTrigger) ScrollTrigger.update();
       updateScrollStart(scroll);
 
       let d = null;
@@ -271,30 +275,19 @@
     });
 
     gsap.ticker.lagSmoothing(0);
-
-    /* Capture phase runs before Lenis' window wheel listener. If Lenis is
-       stopped/locked it preventDefault()s wheel (arrows still native-scroll). */
-    window.addEventListener("wheel", ensureLenisRunning, {
-      capture: true,
-      passive: true,
-    });
-    window.addEventListener("touchmove", ensureLenisRunning, {
-      capture: true,
-      passive: true,
-    });
-  }
-
-  function ensureLenisRunning() {
-    if (!lenis) return;
-    if (lenis.isStopped) lenis.start();
-    lenis.resize?.();
   }
 
   function startLenis() {
-    ensureLenisRunning();
+    repairLenisAnimate(lenis);
+    lenis?.start?.();
+  }
+
+  function stopLenis() {
+    lenis?.stop?.();
   }
 
   function updateLenis() {
+    repairLenisAnimate(lenis);
     lenis?.resize?.();
   }
 
@@ -1544,6 +1537,7 @@
           left: 0,
           right: 0,
         });
+        stopLenis();
       }
       closeNavChrome();
       initBeforeEnterFunctions(data.next.container);
