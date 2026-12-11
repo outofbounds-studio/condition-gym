@@ -847,7 +847,7 @@
               if (reduceMotion) return;
 
               const isActive = slideIndex === activeIndex;
-              const hideActive = isSingle && !introPlayed;
+              const hideActive = !introPlayed;
               gsap.set(self.lines, {
                 yPercent: isActive && !hideActive ? 0 : 110,
               });
@@ -902,13 +902,18 @@
           return;
         }
 
+        isAnimating = true;
         const lines = slide.getLines();
         gsap.set(lines, { yPercent: 110 });
         if (slide.stars.length) {
           gsap.set(slide.stars, { clipPath: imageClipHidden });
         }
 
-        const tl = gsap.timeline();
+        const tl = gsap.timeline({
+          onComplete: () => {
+            isAnimating = false;
+          },
+        });
         tl.to(
           lines,
           {
@@ -1016,14 +1021,16 @@
       if (!isSingle) startAutoplay();
 
       if (btnNext) {
-        btnNext.addEventListener("click", () => {
+        btnNext.addEventListener("click", (event) => {
+          event.preventDefault();
           resetAutoplay();
           goTo((activeIndex + 1) % slides.length);
         });
       }
 
       if (btnPrev) {
-        btnPrev.addEventListener("click", () => {
+        btnPrev.addEventListener("click", (event) => {
+          event.preventDefault();
           resetAutoplay();
           goTo((activeIndex - 1 + slides.length) % slides.length);
         });
@@ -1064,7 +1071,7 @@
           onEnter: () => {
             isInView = true;
             resumeAutoplay();
-            if (isSingle) playIntro();
+            playIntro();
           },
           onEnterBack: () => {
             isInView = true;
@@ -1079,7 +1086,7 @@
             pauseAutoplay();
           },
         });
-      } else if (isSingle) {
+      } else {
         playIntro();
       }
 
