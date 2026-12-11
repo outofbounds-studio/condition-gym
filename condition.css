@@ -43,6 +43,8 @@ body {
 }
 
 /* ------------------------- Scaling System by Osmo [https://osmo.supply/] ----- */
+/* https://www.osmo.supply/resource/scaling-system — variables + body font-size only.
+   Heading em sizes live on Webflow classes (Style panel), not here. */
 /* Desktop — artboard 1440 */
 :root {
   --color-ink: #0b0c0c;
@@ -50,13 +52,17 @@ body {
   --color-teal: #6cc8c0;
   --font-body: Archivo, sans-serif;
   --font-mono: "DM Mono", monospace;
-  --size-unit: 16; /* Osmo keeps 16 here (body design-px). Headings override locally. */
+  --size-unit: 16; /* body font-size in design - no px */
   --size-container-ideal: 1440; /* screen-size in design - no px */
   --size-container-min: 992px;
   --size-container-max: 1920px;
   --size-container: clamp(var(--size-container-min), 100vw, var(--size-container-max));
-  /* px-per-artboard-px (~1px at 1440). Do not bake root --size-unit into this or headings become ~16px. */
-  --size-font: calc(var(--size-container) / var(--size-container-ideal));
+  --size-font: calc(var(--size-container) / (var(--size-container-ideal) / var(--size-unit)));
+}
+
+body,
+html body {
+  font-size: var(--size-font);
 }
 
 /* Tablet — breakpoint 992 */
@@ -83,45 +89,6 @@ body {
     --size-container-ideal: 390; /* mobile artboard - no px */
     --size-container-min: 0px;
     --size-container-max: 479px;
-  }
-}
-
-/* Heading roles — Webflow `html body .h1 { font-size: calc(var(--size-font)) }` drops the design-px multiplier.
-   --size-font is ~1px at 1440, so font-size: calc(var(--size-font) * var(--size-unit)) → 96px Home H1. */
-html body .h1,
-html body h1.h1,
-.h1 {
-  --size-unit: 72; /* inner-page hero */
-  font-size: calc(var(--size-font) * var(--size-unit));
-}
-html body .h1.is-home,
-html body h1.h1.is-home,
-.h1.is-home {
-  --size-unit: 96; /* Home H1 */
-  font-size: calc(var(--size-font) * var(--size-unit));
-}
-html body .h2,
-html body h2.h2,
-.h2 {
-  --size-unit: 52; /* section */
-  font-size: calc(var(--size-font) * var(--size-unit));
-}
-
-@media screen and (max-width: 767px) {
-  html body .h1,
-  html body h1.h1,
-  html body .h1.is-home,
-  html body h1.h1.is-home,
-  .h1,
-  .h1.is-home {
-    --size-unit: 44; /* mobile H1 */
-    font-size: calc(var(--size-font) * var(--size-unit));
-  }
-  html body .h2,
-  html body h2.h2,
-  .h2 {
-    --size-unit: 32; /* mobile section */
-    font-size: calc(var(--size-font) * var(--size-unit));
   }
 }
 

@@ -70,19 +70,11 @@ Home hero video uses [Osmo Vimeo Background Video BASIC](https://www.osmo.supply
 
 `condition.css` includes [Osmo browser font smoothing](https://www.osmo.supply/resource/browser-font-smoothing) on `html, body` (`-webkit-font-smoothing: antialiased`; `-moz-osx-font-smoothing: grayscale`).
 
-`condition.css` includes the [Osmo scaling system](https://osmo.supply/): `--size-container` and `--size-font` with a **1440px desktop** artboard and **390px mobile** artboard. Container scaling stops at **992px / 768px / 480px** breakpoints (991px / 767px / 479px max-width queries), matching Osmo’s starter kit.
+`condition.css` includes the [Osmo scaling system](https://www.osmo.supply/resource/scaling-system) as-is: `--size-unit: 16`, `--size-container`, `--size-font: calc(var(--size-container) / (var(--size-container-ideal) / var(--size-unit)))`, and `body { font-size: var(--size-font) }`. Artboards **1440px desktop** / **390px mobile**. Container scaling stops at **992px / 768px / 480px** (991px / 767px / 479px max-width queries).
 
-**Headings** — `font-size: calc(var(--size-font) * var(--size-unit))`. Osmo `--size-font` is px-per-artboard-px (~1px at 1440). Role size is `--size-unit` on the heading (Home 96, inner 72, section 52). `html body` prefixes beat Webflow `html body .h1 { font-size: calc(var(--size-font)) }`.
+**Headings** — `em` on Webflow classes (Style panel), not GitHub: `h1 is-home` **6em**, `h1` **4.5em**, `h2` **3.25em**; ≤767px **2.75em** / **2em**. That is 96 / 72 / 52px at 1440 when body is `--size-font`.
 
-| Class | Role | `--size-unit` desktop | `--size-unit` ≤767px |
-| --- | --- | --- | --- |
-| `h1 is-home` | Home H1 | 96 | 44 |
-| `h1` | Inner-page hero | 72 | 44 |
-| `h2` | Section | 52 | 32 |
-
-`condition.css` sets those `--size-unit` values on the classes. For a one-off size, add a Designer custom property `--size-unit` on that heading (it overrides the class).
-
-**Body copy** — class `body`: Archivo Light **18px**, line-height 1.5. Do **not** set body to `var(--size-font)`.
+**Body copy** — class `.body`: Archivo Light **18px**, line-height 1.5. Copy does **not** scale. Do not put `var(--size-font)` on `.body`.
 
 **Buttons, gutters, nav** — use **fixed px** (e.g. 18px mobile gutter, 40px desktop gutter). Do not scale buttons or 40/18 padding with `--size-font`.
 
