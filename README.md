@@ -26,6 +26,8 @@ Hosted assets for the Condition Gym Webflow site (Barba + Lenis + Osmo shutter t
 <script src="https://outofbounds-studio.github.io/condition-gym/condition.js"></script>
 ```
 
+Smooth scroll uses [Osmo Lenis Smooth Scroll Setup](https://www.osmo.supply/resource/lenis-smooth-scroll-setup) as-is: `new Lenis()` (defaults: lerp `0.1`, wheelMultiplier `1`, no duration) plus the GSAP ScrollTrigger ticker (`lenis.on('scroll', ScrollTrigger.update)`, `gsap.ticker` raf, `lagSmoothing(0)`). Nested overflow uses `[data-lenis-prevent]`. `condition.js` inits once, then `resize()` / `start()` on Barba enter. Keep `lenis@1.3.17` already in this head/footer (Osmo’s page still pins 1.2.3 — do not change the CDN). `lenis.css` stays on the CDN; nothing extra in `condition.css`. SplitText still loads after Lenis, so the PR #8 `animate.advance` repair stays.
+
 ### Body markup
 
 `data-barba="wrapper"` on `body`. Persistent nav lives outside `main`. Shutter transition sits outside `main`, before the swapping container:
