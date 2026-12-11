@@ -71,7 +71,7 @@ Home **The room** quote uses [Osmo Line Reveal Testimonials](https://www.osmo.su
 
 Home **reviews** reuse the same line-reveal with five slides (`data-autoplay="true"`). `playIntro()` runs when the wrap enters view (not only for a single slide). Prev/next are `preventDefault` so they do not jump the page.
 
-[Osmo Elements Reveal on Scroll](https://www.osmo.supply/resource/elements-reveal-on-scroll) is sitewide: `[data-reveal-group]` (and `[data-reveal-group-nested]` on inner grids) children `y: 2em`, `opacity: 0`, duration `0.8`, `power4.inOut`, stagger `0.1`, start `top 80%`, `once`. Skip `.section.is-hero`. Reduced motion leaves content visible. Re-inits on Barba enter; ScrollTriggers die with `killAllScrollTriggers`.
+Sitewide **Elements Reveal on Scroll** uses [Osmo Elements Reveal on Scroll](https://www.osmo.supply/resource/elements-reveal-on-scroll) as-is. Put `data-reveal-group` on each section group in Designer (not a GitHub clone). Defaults: `2em`, stagger `100` ms, start `top 80%`, once. Home **hero video is skipped** (`section.is-hero`). Home **The room** plus coach, sessions, memberships, reviews, and CTA carry the attr. Nested columns/grids use `data-reveal-group-nested`. `condition.js` re-inits on Barba enter and respects `prefers-reduced-motion`. Do not paste the Osmo clone into Webflow.
 
 ## Typography & scaling (Osmo)
 
