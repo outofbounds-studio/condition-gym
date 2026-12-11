@@ -49,6 +49,7 @@
     } else {
       initVimeoBGVideo(container);
     }
+    initContentRevealScroll(container);
   });
 
   function getTransitionElements() {
@@ -553,6 +554,7 @@
     features.once?.(nextPage);
     initVimeoBGVideo(nextPage);
     initLineRevealWhenReady(nextPage);
+    initContentRevealScroll(nextPage);
   }
 
   function initBeforeEnterFunctions(next) {
@@ -567,6 +569,7 @@
     initButton038();
     initVimeoBGVideo(nextPage);
     initLineRevealWhenReady(nextPage);
+    initContentRevealScroll(nextPage);
     if (hasLenis) updateLenis();
     if (hasScrollTrigger) refreshScrollTrigger();
   }
@@ -1090,6 +1093,196 @@
   }
 
   /**
+   * Elements Reveal on Scroll by Osmo [https://osmo.supply/]
+   * https://www.osmo.supply/resource/elements-reveal-on-scroll
+   *
+   * Defaults: distance 2em, stagger 100ms, start top 80%, once.
+   * Home hero (video) is skipped. Re-inits on Barba enter.
+   */
+
+  let revealCleanup = null;
+
+  function destroyContentRevealScroll() {
+    if (revealCleanup) {
+      revealCleanup();
+      revealCleanup = null;
+    }
+  }
+
+  function initContentRevealScroll(root) {
+    destroyContentRevealScroll();
+    if (!hasScrollTrigger) return;
+
+    const scope = root && root.querySelectorAll ? root : document;
+    const prefersReduced = getReducedMotion();
+
+    const ctx = gsap.context(() => {
+      scope.querySelectorAll("[data-reveal-group]").forEach((groupEl) => {
+        if (groupEl.closest(".is-hero")) return;
+
+        const groupStaggerSec =
+          (parseFloat(groupEl.getAttribute("data-stagger")) || 100) / 1000;
+        const groupDistance = groupEl.getAttribute("data-distance") || "2em";
+        const triggerStart = groupEl.getAttribute("data-start") || "top 80%";
+        const animDuration = 0.8;
+        const animEase = "power4.inOut";
+
+        if (prefersReduced) {
+          gsap.set(groupEl, { clearProps: "all", y: 0, autoAlpha: 1 });
+          return;
+        }
+
+        const directChildren = [...groupEl.children].filter(
+          (el) => el.nodeType === 1
+        );
+
+        if (!directChildren.length) {
+          gsap.set(groupEl, { y: groupDistance, autoAlpha: 0 });
+
+          ScrollTrigger.create({
+            trigger: groupEl,
+            start: triggerStart,
+            once: true,
+            onEnter: () =>
+              gsap.to(groupEl, {
+                y: 0,
+                autoAlpha: 1,
+                duration: animDuration,
+                ease: animEase,
+                onComplete: () => gsap.set(groupEl, { clearProps: "all" }),
+              }),
+          });
+
+          return;
+        }
+
+        const slots = [];
+
+        directChildren.forEach((child) => {
+          const nestedGroup = child.matches("[data-reveal-group-nested]")
+            ? child
+            : child.querySelector(":scope [data-reveal-group-nested]");
+
+          if (nestedGroup) {
+            const includeParent =
+              child.getAttribute("data-ignore") !== "true" &&
+              (child.getAttribute("data-ignore") === "false" ||
+                nestedGroup.getAttribute("data-ignore") === "false");
+
+            const nestedChildren = [...nestedGroup.children].filter(
+              (el) =>
+                el.nodeType === 1 && el.getAttribute("data-ignore") !== "true"
+            );
+
+            slots.push({
+              type: "nested",
+              parentEl: child,
+              nestedEl: nestedGroup,
+              includeParent,
+              nestedChildren,
+            });
+          } else {
+            if (child.getAttribute("data-ignore") === "true") return;
+            slots.push({ type: "item", el: child });
+          }
+        });
+
+        slots.forEach((slot) => {
+          if (slot.type === "item") {
+            const isNestedSelf = slot.el.matches("[data-reveal-group-nested]");
+            const distance = isNestedSelf
+              ? groupDistance
+              : slot.el.getAttribute("data-distance") || groupDistance;
+            gsap.set(slot.el, { y: distance, autoAlpha: 0 });
+          } else {
+            if (slot.includeParent) {
+              gsap.set(slot.parentEl, { y: groupDistance, autoAlpha: 0 });
+            }
+
+            const nestedDistance =
+              slot.nestedEl.getAttribute("data-distance") || groupDistance;
+            slot.nestedChildren.forEach((target) =>
+              gsap.set(target, { y: nestedDistance, autoAlpha: 0 })
+            );
+          }
+        });
+
+        slots.forEach((slot) => {
+          if (slot.type === "nested" && slot.includeParent) {
+            gsap.set(slot.parentEl, { y: groupDistance });
+          }
+        });
+
+        ScrollTrigger.create({
+          trigger: groupEl,
+          start: triggerStart,
+          once: true,
+          onEnter: () => {
+            const tl = gsap.timeline();
+
+            slots.forEach((slot, slotIndex) => {
+              const slotTime = slotIndex * groupStaggerSec;
+
+              if (slot.type === "item") {
+                tl.to(
+                  slot.el,
+                  {
+                    y: 0,
+                    autoAlpha: 1,
+                    duration: animDuration,
+                    ease: animEase,
+                    onComplete: () => gsap.set(slot.el, { clearProps: "all" }),
+                  },
+                  slotTime
+                );
+              } else {
+                if (slot.includeParent) {
+                  tl.to(
+                    slot.parentEl,
+                    {
+                      y: 0,
+                      autoAlpha: 1,
+                      duration: animDuration,
+                      ease: animEase,
+                      onComplete: () =>
+                        gsap.set(slot.parentEl, { clearProps: "all" }),
+                    },
+                    slotTime
+                  );
+                }
+
+                const nestedMs = parseFloat(
+                  slot.nestedEl.getAttribute("data-stagger")
+                );
+                const nestedStaggerSec = isNaN(nestedMs)
+                  ? groupStaggerSec
+                  : nestedMs / 1000;
+
+                slot.nestedChildren.forEach((nestedChild, nestedIndex) => {
+                  tl.to(
+                    nestedChild,
+                    {
+                      y: 0,
+                      autoAlpha: 1,
+                      duration: animDuration,
+                      ease: animEase,
+                      onComplete: () =>
+                        gsap.set(nestedChild, { clearProps: "all" }),
+                    },
+                    slotTime + nestedIndex * nestedStaggerSec
+                  );
+                });
+              }
+            });
+          },
+        });
+      });
+    }, scope.nodeType ? scope : undefined);
+
+    revealCleanup = () => ctx.revert();
+  }
+
+  /**
    * PAGE TRANSITIONS — shutter
    */
 
@@ -1354,6 +1547,7 @@
     barba.hooks.beforeLeave((data) => {
       destroyVimeoBGVideo(data.current.container);
       destroyLineRevealTestimonials(data.current.container);
+      destroyContentRevealScroll();
     });
 
     barba.hooks.afterLeave(() => {

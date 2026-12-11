@@ -823,6 +823,11 @@ html body .hero_copy .body,
   }
 }
 
+/* ------------------------- Elements Reveal on Scroll by Osmo [https://osmo.supply/] ----- */
+/* https://www.osmo.supply/resource/elements-reveal-on-scroll
+   Resource CSS is not required. GSAP defaults: 2em, stagger 100ms, start top 80%, once.
+   Designer sets data-reveal-group. Do not clone the Osmo Webflow project. Skip Home hero. */
+
 /* ------------------------- Line Reveal Testimonials by Osmo [https://osmo.supply/] ----- */
 .text-line-mask {
   padding-bottom: 0.2em;
@@ -853,5 +858,14 @@ html body .quote_star,
   html body [data-testimonial-img],
   [data-testimonial-img] {
     clip-path: none !important;
+  }
+
+  html body [data-reveal-group],
+  html body [data-reveal-group] > *,
+  [data-reveal-group],
+  [data-reveal-group] > * {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
   }
 }

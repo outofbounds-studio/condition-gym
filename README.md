@@ -69,6 +69,8 @@ Home hero video uses [Osmo Vimeo Background Video BASIC](https://www.osmo.supply
 
 Home **The room** quote uses [Osmo Line Reveal Testimonials](https://www.osmo.supply/resource/line-reveal-testimonials) for the **text** animation only. One slide (`data-autoplay="false"`), no prev/next. Quote copy is a `<blockquote class="quote is-on-ink is-feature">` (not an H1). Teal stars are `[data-testimonial-img]` and use the resource’s circular clip-path, staggered per star. `SplitText` must load after `gsap.min.js` and **before** `condition.js`. Re-inits on Barba enter. Reduced motion skips the line/star reveal. The Quote symbol is pasteable; do not restyle its classes.
 
+Sitewide **Elements Reveal on Scroll** uses [Osmo Elements Reveal on Scroll](https://www.osmo.supply/resource/elements-reveal-on-scroll) as-is. Put `data-reveal-group` on each section group in Designer (not a GitHub clone). Defaults: `2em`, stagger `100` ms, start `top 80%`, once. Home **hero video is skipped** (`section.is-hero`). Home **The room** (`section.is-room`) is the first live group; later Home sections get the same attr as they exist. Nested columns use `data-reveal-group-nested` on `.room_grid`. `condition.js` re-inits on Barba enter and respects `prefers-reduced-motion`. Do not paste the Osmo clone into Webflow.
+
 ## Typography & scaling (Osmo)
 
 `condition.css` includes [Osmo browser font smoothing](https://www.osmo.supply/resource/browser-font-smoothing) on `html, body` (`-webkit-font-smoothing: antialiased`; `-moz-osx-font-smoothing: grayscale`).
