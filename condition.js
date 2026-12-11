@@ -549,6 +549,7 @@
     initLineRevealWhenReady(nextPage);
     initContentRevealScroll(nextPage);
     initScrollRuler(nextPage);
+    initParallaxImageSlider(nextPage);
   }
 
   function initBeforeEnterFunctions(next) {
@@ -565,6 +566,7 @@
     initLineRevealWhenReady(nextPage);
     initContentRevealScroll(nextPage);
     initScrollRuler(nextPage);
+    initParallaxImageSlider(nextPage);
     if (hasLenis) updateLenis();
     if (hasScrollTrigger) refreshScrollTrigger();
   }
@@ -1651,6 +1653,95 @@
   }
 
   /**
+   * Parallax Image Slider (Smooothy) by Osmo [https://osmo.supply/]
+   * https://www.osmo.supply/resource/parallax-image-slider-smooothy
+   *
+   * Algorithm as-is (Smooothy + gsap.ticker + parallaxValues).
+   * Collection List IS the track ([data-parallax-slider] on .w-dyn-items).
+   * Re-inits on Barba enter; destroy() on leave.
+   */
+
+  const PARALLAX_SLIDER_CLEANUPS = [];
+
+  function hasSmooothy() {
+    return typeof window.Smooothy === "function";
+  }
+
+  function destroyParallaxImageSlider() {
+    while (PARALLAX_SLIDER_CLEANUPS.length) {
+      const cleanup = PARALLAX_SLIDER_CLEANUPS.pop();
+      try {
+        cleanup();
+      } catch (err) {
+        /* slider already gone with the Barba container */
+      }
+    }
+  }
+
+  function initParallaxImageSlider(root) {
+    if (!hasSmooothy() || typeof gsap === "undefined") return;
+
+    const scope = root && root.querySelectorAll ? root : document;
+    const groups = scope.querySelectorAll("[data-parallax-init]");
+    if (!groups.length) return;
+
+    groups.forEach((groupEl) => {
+      if (groupEl.getAttribute("data-parallax-ready") === "true") return;
+
+      const wrapper = groupEl.querySelector("[data-parallax-slider]");
+      if (!wrapper || !wrapper.children.length) return;
+
+      groupEl.setAttribute("data-parallax-ready", "true");
+
+      const parallaxItems = [...wrapper.children].map((slide) =>
+        slide.querySelector("[data-parallax-inner]")
+      );
+
+      const amountAttr = wrapper.getAttribute("data-parallax-amount");
+      const amount = amountAttr !== null ? parseFloat(amountAttr) : 12;
+      const snap = wrapper.getAttribute("data-parallax-snap") !== "false";
+      const infinite =
+        wrapper.getAttribute("data-parallax-infinite") !== "false";
+      const lerpAttr = wrapper.getAttribute("data-parallax-lerp");
+      const lerp = lerpAttr !== null ? parseFloat(lerpAttr) : 0.3;
+      const maxOffset = 25;
+
+      const slider = new window.Smooothy(wrapper, {
+        infinite,
+        snap,
+        lerpFactor: lerp,
+        onUpdate: ({ parallaxValues }) => {
+          parallaxItems.forEach((item, i) => {
+            if (!item) return;
+            const offset = gsap.utils.clamp(
+              -maxOffset,
+              maxOffset,
+              parallaxValues[i] * amount
+            );
+            item.style.transform = `translateX(${offset}%)`;
+          });
+        },
+      });
+
+      const tick = () => slider.update();
+      gsap.ticker.add(tick);
+
+      PARALLAX_SLIDER_CLEANUPS.push(() => {
+        gsap.ticker.remove(tick);
+        try {
+          slider.destroy();
+        } catch (err) {
+          /* already torn down */
+        }
+        groupEl.removeAttribute("data-parallax-ready");
+        parallaxItems.forEach((item) => {
+          if (item) item.style.transform = "";
+        });
+      });
+    });
+  }
+
+  /**
    * PAGE TRANSITIONS — shutter
    */
 
@@ -1918,6 +2009,7 @@
       destroyLineRevealTestimonials(data.current.container);
       destroyContentRevealScroll();
       destroyScrollRuler();
+      destroyParallaxImageSlider();
     });
 
     barba.hooks.afterLeave(() => {
