@@ -174,6 +174,71 @@
     });
   }
 
+  /* Lenis 1.3.17 dist/lenis.min.js is not an IIFE: it leaks `var e = class`
+     (its Animate helper). Later minified scripts reuse global `e` (GSAP
+     SplitText's prototype is split/kill/revert). `new Lenis()` then sets
+     `this.animate = new e()` to SplitText. Wheel preventDefault()s, fromTo
+     throws, raf dies — trackpad never moves; arrow keys still native-scroll. */
+  function createLenisAnimate() {
+    return {
+      isRunning: false,
+      value: 0,
+      from: 0,
+      to: 0,
+      currentTime: 0,
+      lerp: undefined,
+      duration: undefined,
+      easing: undefined,
+      onUpdate: undefined,
+      advance(deltaTime) {
+        if (!this.isRunning) return;
+        let completed = false;
+        if (this.duration && this.easing) {
+          this.currentTime += deltaTime;
+          const linearProgress = Math.max(
+            0,
+            Math.min(this.currentTime / this.duration, 1)
+          );
+          completed = linearProgress >= 1;
+          const easedProgress = completed ? 1 : this.easing(linearProgress);
+          this.value = this.from + (this.to - this.from) * easedProgress;
+        } else if (this.lerp) {
+          const t = 1 - Math.exp(-this.lerp * 60 * deltaTime);
+          this.value = (1 - t) * this.value + t * this.to;
+          if (Math.round(this.value) === this.to) {
+            this.value = this.to;
+            completed = true;
+          }
+        } else {
+          this.value = this.to;
+          completed = true;
+        }
+        if (completed) this.stop();
+        this.onUpdate?.(this.value, completed);
+      },
+      stop() {
+        this.isRunning = false;
+      },
+      fromTo(from, to, { lerp, duration, easing, onStart, onUpdate } = {}) {
+        this.from = this.value = from;
+        this.to = to;
+        this.lerp = lerp;
+        this.duration = duration;
+        this.easing = easing;
+        this.currentTime = 0;
+        this.isRunning = true;
+        onStart?.();
+        this.onUpdate = onUpdate;
+      },
+    };
+  }
+
+  function repairLenisAnimate(instance) {
+    if (!instance) return;
+    if (typeof instance.animate?.advance === "function") return;
+    instance.animate = createLenisAnimate();
+  }
+
   function initLenis() {
     if (lenis || !hasLenis) return;
 
@@ -185,6 +250,7 @@
       autoResize: true,
       naiveDimensions: true,
     });
+    repairLenisAnimate(lenis);
 
     lenis.on("scroll", ({ scroll, direction }) => {
       if (hasScrollTrigger) ScrollTrigger.update();
@@ -199,6 +265,7 @@
     });
 
     gsap.ticker.add((time) => {
+      repairLenisAnimate(lenis);
       lenis.raf(time * 1000);
     });
 
