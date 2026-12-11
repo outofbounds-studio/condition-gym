@@ -1386,6 +1386,7 @@
 
       let rangeStart = 0;
       let rangeLength = 1;
+      let rangeEnd = 1;
       let partStarts = [];
       let lastScroll = window.scrollY;
       let speed = 0;
@@ -1402,23 +1403,29 @@
         return Math.exp(-(distance * distance) / (2 * width * width));
       }
 
-      function measure() {
-        const scrollY = window.scrollY;
+      /* Layout Y, not sticky visual Y — stuck cards share the pin top. */
+      function layoutTop(el) {
+        let y = 0;
+        let node = el;
+        while (node) {
+          y += node.offsetTop;
+          node = node.offsetParent;
+        }
+        return y;
+      }
 
+      function measure() {
         if (usingParts) {
-          const tops = parts.map(
-            (part) => part.getBoundingClientRect().top + scrollY
-          );
-          const end =
-            parts[parts.length - 1].getBoundingClientRect().bottom + scrollY;
+          const tops = parts.map(layoutTop);
+          const lastPart = parts[parts.length - 1];
+          const lastTop = tops[tops.length - 1];
+          const stack = lastPart.offsetParent || lastPart.parentElement;
           rangeStart = Math.max(tops[0], window.innerHeight / 2);
-          rangeLength = Math.max(
-            Math.min(
-              end,
-              document.documentElement.scrollHeight - window.innerHeight / 2
-            ) - rangeStart,
-            1
-          );
+          /* Last stop is Treatment (last part start), matching Figma. */
+          rangeLength = Math.max(lastTop - rangeStart, 1);
+          rangeEnd = stack
+            ? layoutTop(stack) + stack.offsetHeight
+            : lastTop + (lastPart.offsetHeight || 0);
           partStarts = tops.map((top) =>
             gsap.utils.clamp(0, 1, (top - rangeStart) / rangeLength)
           );
@@ -1428,6 +1435,7 @@
             document.documentElement.scrollHeight - window.innerHeight,
             1
           );
+          rangeEnd = rangeStart + rangeLength;
         }
 
         const partTicks = partStarts.map((start) =>
@@ -1474,9 +1482,7 @@
       }
 
       function scrollToPart(partIndex) {
-        scrollToPosition(
-          parts[partIndex].getBoundingClientRect().top + window.scrollY
-        );
+        scrollToPosition(layoutTop(parts[partIndex]));
       }
 
       function findPart(position) {
@@ -1502,11 +1508,14 @@
         const speedEase = speedNow > speed ? 0.3 : 0.05;
         speed += (speedNow - speed) * Math.min(speedEase * frame, 1);
 
+        const viewportMid = scrollY + window.innerHeight / 2;
         const rawMarker = usingParts
-          ? (scrollY + window.innerHeight / 2 - rangeStart) / rangeLength
+          ? (viewportMid - rangeStart) / rangeLength
           : scrollY / rangeLength;
         const marker = gsap.utils.clamp(0, 1, rawMarker);
-        const insideRange = rawMarker >= 0 && rawMarker <= 1;
+        const insideRange = usingParts
+          ? viewportMid >= rangeStart && viewportMid <= rangeEnd
+          : rawMarker >= 0 && rawMarker <= 1;
 
         cursorStrength +=
           (cursorTarget - cursorStrength) * Math.min(0.15 * frame, 1);
@@ -1620,6 +1629,10 @@
       resizeObserver.observe(rulerRoot);
 
       measure();
+      requestAnimationFrame(() => {
+        measure();
+        requestAnimationFrame(measure);
+      });
       gsap.ticker.add(update);
 
       SCROLL_RULER_CLEANUPS.push(() => {

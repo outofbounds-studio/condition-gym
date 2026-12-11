@@ -874,12 +874,21 @@ html body .quote_star,
 /* https://www.osmo.supply/resource/stacking-cards-3d-css
    Motion only. Condition chrome (ink/bone/teal, 22px radius, type, photos) lives in Designer.
    The Gym zones only — do not put .card-stack on the gallery (gallery is Smooothy). */
+html body .zones_stage,
+.zones_stage {
+  timeline-scope: --card-stack;
+  /* Figma Zone by zone: ruler ~97px, then ~115px to the first card. */
+  grid-template-columns: 10em 1fr;
+  column-gap: 72px;
+}
+
 html body .card-stack,
 .card-stack {
   --stack-row: 100svh;
   --stack-top: 10svh;
   --stack-card-height: calc(var(--stack-row) - 2 * var(--stack-top));
   view-timeline-name: --card-stack;
+  view-timeline-axis: block;
   grid-auto-rows: var(--stack-row);
   width: 100%;
   display: grid;
@@ -909,7 +918,10 @@ html body .card-stack__item,
 
 @supports (animation-timeline: view()) {
   .card-stack__item {
-    animation: card-stack-away linear forwards;
+    /* `both` (not `forwards`) so the named view timeline can seek backwards.
+       Osmo demo uses forwards; sticky cards next to the ruler were sticking
+       at the tipped state when scrolling up. Explicit from/to keep reverse. */
+    animation: card-stack-away linear both;
     animation-timeline: --card-stack;
     animation-range:
       exit-crossing calc(var(--stack-i, 1) * var(--stack-row) - 100svh)
@@ -922,6 +934,10 @@ html body .card-stack__item,
 }
 
 @keyframes card-stack-away {
+  from {
+    transform: perspective(60em) rotateX(0deg) scale(1);
+    filter: brightness(1);
+  }
   to {
     transform: perspective(60em) rotateX(25deg) scale(0.85);
     filter: brightness(0.45);
@@ -1059,6 +1075,7 @@ html body .zones_stage .scroll-ruler,
   top: 20svh;
   bottom: auto;
   left: auto;
+  width: 10em;
   height: min(32em, 60svh);
   padding-left: 0;
   padding-right: 0;
@@ -1066,10 +1083,29 @@ html body .zones_stage .scroll-ruler,
   z-index: 2;
 }
 
+@media screen and (max-width: 991px) {
+  html body .zones_stage,
+  .zones_stage {
+    grid-template-columns: 9em 1fr;
+    column-gap: 48px;
+  }
+
+  html body .zones_stage .scroll-ruler,
+  .zones_stage .scroll-ruler {
+    width: 9em;
+  }
+}
+
 @media screen and (max-width: 767px) {
   html body .scroll-ruler__labels,
   .scroll-ruler__labels {
     display: none;
+  }
+
+  html body .zones_stage,
+  .zones_stage {
+    grid-template-columns: 1fr;
+    column-gap: 0;
   }
 
   html body .zones_stage .scroll-ruler,
