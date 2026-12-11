@@ -21,6 +21,7 @@ Hosted assets for the Condition Gym Webflow site (Barba + Lenis + Osmo shutter t
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15/dist/CustomEase.min.js"></script>
+<script src="https://player.vimeo.com/api/player.js"></script>
 <script src="https://outofbounds-studio.github.io/condition-gym/condition.js"></script>
 ```
 
@@ -62,6 +63,8 @@ Page links (`.nav_link` — The Gym, Classes, Coaches, Memberships, Services, Ge
 Leeds (`.nav_location`) is a Condition Outline pill (Hairline `--hairline` stroke, Surface raised `--surface-raised` fill, 999 radius, bone type, chevron inside) — not a filled glass blob and not a CTA. Opens on hover / focus-within and click; closes on mouse leave / Escape. A hover bridge (`::after` + list padding) connects the trigger to the list so the menu does not vanish in the gap. Chevron uses the [Osmo basic nav](https://www.osmo.supply/resource/basic-navigation-bar-setup) 180° rotate (`0.4s` osmo ease). Label uses the same character stagger as `.nav_link`; no underline. List items are real `<a>`s (Leeds / Manchester). List stays Condition glass.
 
 CTA buttons (`button is-teal`, `button is-outline`, `button is-outline is-on-ink`) use [Osmo Button 038](https://www.osmo.supply/button-pack/button-038) motion (bg scale + character stagger) with Condition Teal/Outline chrome. Book a class (`button is-outline is-on-ink`) stroke is Base `--outline`. JS binds them (`data-button-038`); no Designer structure required. Re-inits on Barba enter without double-binding the persistent nav CTAs.
+
+Home hero video uses [Osmo Vimeo Background Video BASIC](https://www.osmo.supply/resource/vimeo-background-video) (no play/pause). Markup: `.vimeo-bg[data-vimeo-bg-init][data-vimeo-video-id][data-vimeo-update-size=true]` plus a Figma still `.vimeo-bg__placeholder`. `condition.js` cover-crops the iframe and re-inits on Barba enter. `prefers-reduced-motion: reduce` keeps the still and does not load the player. Do not paste the Osmo clone into Webflow.
 
 ## Typography & scaling (Osmo)
 

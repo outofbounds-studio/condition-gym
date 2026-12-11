@@ -41,6 +41,13 @@
 
   reducedMotionMq.addEventListener?.("change", (e) => {
     reducedMotion = e.matches;
+    const container =
+      document.querySelector("[data-barba='container']") || document;
+    if (reducedMotion) {
+      destroyVimeoBGVideo(container);
+    } else {
+      initVimeoBGVideo(container);
+    }
   });
 
   function getTransitionElements() {
@@ -450,6 +457,7 @@
       startButtons();
     }
     features.once?.(nextPage);
+    initVimeoBGVideo(nextPage);
   }
 
   function initBeforeEnterFunctions(next) {
@@ -462,8 +470,128 @@
     features.afterEnter?.(nextPage);
     initNavLinkStagger();
     initButton038();
+    initVimeoBGVideo(nextPage);
     if (hasLenis) updateLenis();
     if (hasScrollTrigger) refreshScrollTrigger();
+  }
+
+  /**
+   * Osmo Vimeo Background Video BASIC (no play/pause)
+   * https://www.osmo.supply/resource/vimeo-background-video
+   */
+
+  const vimeoBgEntries = [];
+  let vimeoResizeBound = false;
+
+  function hasVimeoPlayer() {
+    return (
+      typeof window.Vimeo !== "undefined" &&
+      typeof window.Vimeo.Player === "function"
+    );
+  }
+
+  function adjustVimeoSizing(entry) {
+    const { el, videoAspectRatio } = entry;
+    if (!el || !videoAspectRatio) return;
+    const iframeWrapper = el.querySelector(".vimeo-bg__iframe-wrapper");
+    if (!iframeWrapper || !el.offsetWidth) return;
+    const containerAspectRatio = (el.offsetHeight / el.offsetWidth) * 100;
+    if (containerAspectRatio > videoAspectRatio * 100) {
+      iframeWrapper.style.width = `${
+        (containerAspectRatio / (videoAspectRatio * 100)) * 100
+      }%`;
+    } else {
+      iframeWrapper.style.width = "";
+    }
+  }
+
+  function onVimeoResize() {
+    vimeoBgEntries.forEach(adjustVimeoSizing);
+  }
+
+  function destroyVimeoBGVideo(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll("[data-vimeo-bg-init]").forEach((el) => {
+      const idx = vimeoBgEntries.findIndex((entry) => entry.el === el);
+      if (idx !== -1) {
+        try {
+          vimeoBgEntries[idx].player?.destroy?.();
+        } catch (err) {
+          /* player already gone with the Barba container */
+        }
+        vimeoBgEntries.splice(idx, 1);
+      }
+      const iframe = el.querySelector("iframe");
+      if (iframe) iframe.removeAttribute("src");
+      el.removeAttribute("data-vimeo-ready");
+      el.setAttribute("data-vimeo-loaded", "false");
+      el.setAttribute("data-vimeo-activated", "false");
+    });
+  }
+
+  function initVimeoBGVideo(root) {
+    if (!hasVimeoPlayer()) return;
+
+    const scope = root && root.querySelectorAll ? root : document;
+    const vimeoPlayers = scope.querySelectorAll("[data-vimeo-bg-init]");
+
+    vimeoPlayers.forEach((vimeoElement) => {
+      if (vimeoElement.getAttribute("data-vimeo-ready") === "true") return;
+
+      const iframe = vimeoElement.querySelector("iframe");
+      const vimeoVideoID = vimeoElement.getAttribute("data-vimeo-video-id");
+      if (!iframe || !vimeoVideoID) return;
+
+      if (getReducedMotion()) {
+        iframe.removeAttribute("src");
+        vimeoElement.setAttribute("data-vimeo-loaded", "false");
+        vimeoElement.setAttribute("data-vimeo-activated", "false");
+        return;
+      }
+
+      iframe.setAttribute(
+        "src",
+        `https://player.vimeo.com/video/${vimeoVideoID}?api=1&background=1&autoplay=1&loop=1&muted=1`
+      );
+      if (!iframe.getAttribute("title")) {
+        iframe.setAttribute("title", "Condition Gym background video");
+      }
+
+      vimeoElement.setAttribute("data-vimeo-ready", "true");
+
+      const player = new window.Vimeo.Player(iframe);
+      player.setVolume(0);
+
+      const entry = { el: vimeoElement, player, videoAspectRatio: null };
+      vimeoBgEntries.push(entry);
+
+      player.on("bufferend", () => {
+        vimeoElement.setAttribute("data-vimeo-activated", "true");
+        vimeoElement.setAttribute("data-vimeo-loaded", "true");
+      });
+      player.on("play", () => {
+        vimeoElement.setAttribute("data-vimeo-activated", "true");
+        vimeoElement.setAttribute("data-vimeo-loaded", "true");
+      });
+
+      if (vimeoElement.getAttribute("data-vimeo-update-size") === "true") {
+        player.getVideoWidth().then((width) => {
+          player.getVideoHeight().then((height) => {
+            entry.videoAspectRatio = height / width;
+            const beforeEl = vimeoElement.querySelector(".vimeo-bg__before");
+            if (beforeEl) {
+              beforeEl.style.paddingTop = `${entry.videoAspectRatio * 100}%`;
+            }
+            adjustVimeoSizing(entry);
+          });
+        });
+      }
+    });
+
+    if (!vimeoResizeBound) {
+      vimeoResizeBound = true;
+      window.addEventListener("resize", onVimeoResize);
+    }
   }
 
   /**
@@ -718,6 +846,10 @@
       initBeforeEnterFunctions(data.next.container);
       applyThemeFrom(data.next.container);
       resetWebflow();
+    });
+
+    barba.hooks.beforeLeave((data) => {
+      destroyVimeoBGVideo(data.current.container);
     });
 
     barba.hooks.afterLeave(() => {

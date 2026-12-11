@@ -766,3 +766,47 @@ html body .button[data-button-038] [data-button-038-text] span,
       var(--button-038-ease-hover);
   }
 }
+
+/* ------------------------- Vimeo Background Video BASIC by Osmo [https://osmo.supply/] ----- */
+html body .vimeo-bg__placeholder,
+.vimeo-bg__placeholder {
+  transition: opacity 0.3s linear;
+}
+
+html body .vimeo-bg[data-vimeo-activated="true"][data-vimeo-loaded="true"] .vimeo-bg__placeholder,
+.vimeo-bg[data-vimeo-activated="true"][data-vimeo-loaded="true"] .vimeo-bg__placeholder {
+  opacity: 0;
+  transition-delay: 0.2s;
+}
+
+html body .hero_copy .body,
+.hero_copy .body {
+  max-width: 248px;
+}
+
+@media screen and (max-width: 767px) {
+  html body .hero_actions .button,
+  .hero_actions .button {
+    width: 100%;
+  }
+
+  html body .hero_copy .body,
+  .hero_copy .body {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .vimeo-bg__iframe-wrapper,
+  html body .vimeo-bg__iframe,
+  .vimeo-bg__iframe-wrapper,
+  .vimeo-bg__iframe {
+    display: none !important;
+  }
+
+  html body .vimeo-bg__placeholder,
+  .vimeo-bg__placeholder {
+    opacity: 1 !important;
+    transition: none;
+  }
+}
