@@ -50,12 +50,13 @@ body {
   --color-teal: #6cc8c0;
   --font-body: Archivo, sans-serif;
   --font-mono: "DM Mono", monospace;
-  --size-unit: 16; /* design base for --size-font; Condition body stays ~18px in Webflow */
+  --size-unit: 16; /* Osmo keeps 16 here (body design-px). Headings override locally. */
   --size-container-ideal: 1440; /* screen-size in design - no px */
   --size-container-min: 992px;
   --size-container-max: 1920px;
   --size-container: clamp(var(--size-container-min), 100vw, var(--size-container-max));
-  --size-font: calc(var(--size-container) / (var(--size-container-ideal) / var(--size-unit)));
+  /* px-per-artboard-px (~1px at 1440). Do not bake root --size-unit into this or headings become ~16px. */
+  --size-font: calc(var(--size-container) / var(--size-container-ideal));
 }
 
 /* Tablet — breakpoint 992 */
@@ -85,24 +86,42 @@ body {
   }
 }
 
-/* Heading roles — Webflow classes cannot set --size-unit via the style API */
+/* Heading roles — Webflow `html body .h1 { font-size: calc(var(--size-font)) }` drops the design-px multiplier.
+   --size-font is ~1px at 1440, so font-size: calc(var(--size-font) * var(--size-unit)) → 96px Home H1. */
+html body .h1,
+html body h1.h1,
 .h1 {
   --size-unit: 72; /* inner-page hero */
+  font-size: calc(var(--size-font) * var(--size-unit));
 }
+html body .h1.is-home,
+html body h1.h1.is-home,
 .h1.is-home {
   --size-unit: 96; /* Home H1 */
+  font-size: calc(var(--size-font) * var(--size-unit));
 }
+html body .h2,
+html body h2.h2,
 .h2 {
   --size-unit: 52; /* section */
+  font-size: calc(var(--size-font) * var(--size-unit));
 }
 
 @media screen and (max-width: 767px) {
+  html body .h1,
+  html body h1.h1,
+  html body .h1.is-home,
+  html body h1.h1.is-home,
   .h1,
   .h1.is-home {
     --size-unit: 44; /* mobile H1 */
+    font-size: calc(var(--size-font) * var(--size-unit));
   }
+  html body .h2,
+  html body h2.h2,
   .h2 {
     --size-unit: 32; /* mobile section */
+    font-size: calc(var(--size-font) * var(--size-unit));
   }
 }
 

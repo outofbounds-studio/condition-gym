@@ -72,7 +72,7 @@ Home hero video uses [Osmo Vimeo Background Video BASIC](https://www.osmo.supply
 
 `condition.css` includes the [Osmo scaling system](https://osmo.supply/): `--size-container` and `--size-font` with a **1440px desktop** artboard and **390px mobile** artboard. Container scaling stops at **992px / 768px / 480px** breakpoints (991px / 767px / 479px max-width queries), matching Osmo’s starter kit.
 
-**Headings** — Webflow classes `h1` / `h2` use `font-size: calc(var(--size-font))`. Role size is `--size-unit` on the heading (not a multiple of the 16px root):
+**Headings** — `font-size: calc(var(--size-font) * var(--size-unit))`. Osmo `--size-font` is px-per-artboard-px (~1px at 1440). Role size is `--size-unit` on the heading (Home 96, inner 72, section 52). `html body` prefixes beat Webflow `html body .h1 { font-size: calc(var(--size-font)) }`.
 
 | Class | Role | `--size-unit` desktop | `--size-unit` ≤767px |
 | --- | --- | --- | --- |
