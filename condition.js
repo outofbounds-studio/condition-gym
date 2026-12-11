@@ -1297,6 +1297,12 @@
    * Algorithm as-is (65 ticks, wave, cursor, parts, labels).
    * Parts are queried inside the ruler's section so the gallery
    * (Smooothy) never shares this motion. Re-inits on Barba enter.
+   *
+   * Sticky stacking cards share a visual Y once pinned, so measure
+   * uses layout top (not getBoundingClientRect). The playhead follows
+   * the pin line (--stack-top) instead of viewport mid, so the current
+   * tick sits on a card that is fully on screen. Jumps use that same
+   * pin offset so labels snap the stack up as well as down.
    */
 
   const SCROLL_RULER_CLEANUPS = [];
@@ -1388,8 +1394,9 @@
 
       let rangeStart = 0;
       let rangeLength = 1;
-      let rangeEnd = 1;
       let partStarts = [];
+      let partTops = [];
+      let pinOffsetPx = window.innerHeight / 2;
       let lastScroll = window.scrollY;
       let speed = 0;
       let currentIndex = null;
@@ -1405,29 +1412,52 @@
         return Math.exp(-(distance * distance) / (2 * width * width));
       }
 
-      /* Layout Y, not sticky visual Y — stuck cards share the pin top. */
-      function layoutTop(el) {
-        let y = 0;
-        let node = el;
-        while (node) {
-          y += node.offsetTop;
-          node = node.offsetParent;
+      /* Sticky cards share a visual Y and Chrome reports the same offsetTop
+         for every stuck sibling. Use the non-sticky stack's document Y plus
+         each card's grid-row index so measure and jumps stay correct. */
+      function layoutTops() {
+        const stack = parts[0]?.closest(".card-stack");
+        if (stack && parts.length) {
+          const stackTop = stack.getBoundingClientRect().top + window.scrollY;
+          const row = stack.offsetHeight / parts.length;
+          return parts.map((_, index) => stackTop + index * row);
         }
-        return y;
+        return parts.map(
+          (part) => part.getBoundingClientRect().top + window.scrollY
+        );
+      }
+
+      function readPinOffset() {
+        const stack = parts[0]?.closest(".card-stack");
+        if (!stack || !parts[0]) return window.innerHeight / 2;
+        const px = parseFloat(getComputedStyle(parts[0]).top);
+        return Number.isFinite(px) ? px : window.innerHeight * 0.1;
       }
 
       function measure() {
+        pinOffsetPx = usingParts ? readPinOffset() : window.innerHeight / 2;
+
         if (usingParts) {
-          const tops = parts.map(layoutTop);
+          const tops = layoutTops();
+          partTops = tops;
           const lastPart = parts[parts.length - 1];
-          const lastTop = tops[tops.length - 1];
-          const stack = lastPart.offsetParent || lastPart.parentElement;
+          const stack = lastPart.closest(".card-stack");
+          /* Osmo: first part top → last part bottom. Stack height is the
+             grid-row analogue (card offsetHeight is the 80svh face, not the
+             100svh row). */
+          const end = stack
+            ? stack.getBoundingClientRect().top +
+              window.scrollY +
+              stack.offsetHeight
+            : tops[tops.length - 1] + lastPart.offsetHeight;
           rangeStart = Math.max(tops[0], window.innerHeight / 2);
-          /* Last stop is Treatment (last part start), matching Figma. */
-          rangeLength = Math.max(lastTop - rangeStart, 1);
-          rangeEnd = stack
-            ? layoutTop(stack) + stack.offsetHeight
-            : lastTop + (lastPart.offsetHeight || 0);
+          rangeLength = Math.max(
+            Math.min(
+              end,
+              document.documentElement.scrollHeight - window.innerHeight / 2
+            ) - rangeStart,
+            1
+          );
           partStarts = tops.map((top) =>
             gsap.utils.clamp(0, 1, (top - rangeStart) / rangeLength)
           );
@@ -1437,7 +1467,6 @@
             document.documentElement.scrollHeight - window.innerHeight,
             1
           );
-          rangeEnd = rangeStart + rangeLength;
         }
 
         const partTicks = partStarts.map((start) =>
@@ -1477,14 +1506,27 @@
       }
 
       function scrollToPosition(top) {
+        const y = Math.max(0, top);
+        if (lenis && typeof lenis.scrollTo === "function") {
+          repairLenisAnimate(lenis);
+          lenis.scrollTo(y, {
+            immediate: reduceMotion,
+            force: true,
+          });
+          return;
+        }
         window.scrollTo({
-          top: top,
+          top: y,
           behavior: reduceMotion ? "auto" : "smooth",
         });
       }
 
       function scrollToPart(partIndex) {
-        scrollToPosition(layoutTop(parts[partIndex]));
+        const tops = partTops.length ? partTops : layoutTops();
+        if (tops[partIndex] == null) return;
+        /* Pin the card at --stack-top so a fully on-screen card matches
+           its ruler tick. Cached/grid tops so this works upward. */
+        scrollToPosition(tops[partIndex] - pinOffsetPx);
       }
 
       function findPart(position) {
@@ -1510,14 +1552,16 @@
         const speedEase = speedNow > speed ? 0.3 : 0.05;
         speed += (speedNow - speed) * Math.min(speedEase * frame, 1);
 
-        const viewportMid = scrollY + window.innerHeight / 2;
+        /* Osmo follows viewport mid. Sticky cards pin at --stack-top, so
+           the fully on-screen card is the one on that pin line. */
+        const playhead = usingParts
+          ? scrollY + pinOffsetPx
+          : scrollY + window.innerHeight / 2;
         const rawMarker = usingParts
-          ? (viewportMid - rangeStart) / rangeLength
+          ? (playhead - rangeStart) / rangeLength
           : scrollY / rangeLength;
         const marker = gsap.utils.clamp(0, 1, rawMarker);
-        const insideRange = usingParts
-          ? viewportMid >= rangeStart && viewportMid <= rangeEnd
-          : rawMarker >= 0 && rawMarker <= 1;
+        const insideRange = rawMarker >= 0 && rawMarker <= 1;
 
         cursorStrength +=
           (cursorTarget - cursorStrength) * Math.min(0.15 * frame, 1);
