@@ -694,6 +694,8 @@
    * Home “The room” is one slide (no carousel). Lines reveal on scroll;
    * stars use the resource image clip-path, staggered per star.
    * The later reviews carousel can reuse this with multiple items.
+   * Osmo prev/next are <button data-prev/data-next> (or href="#"). Never a
+   * section-id hash — that jumps the page even with click preventDefault.
    */
 
   const LINE_REVEAL_BOUND = "lineRevealBound";
@@ -1013,21 +1015,21 @@
 
       if (!isSingle) startAutoplay();
 
-      if (btnNext) {
-        btnNext.addEventListener("click", (event) => {
+      function bindCarouselControl(el, getNextIndex) {
+        if (!el) return;
+        el.removeAttribute("href");
+        el.addEventListener("click", (event) => {
           event.preventDefault();
           resetAutoplay();
-          goTo((activeIndex + 1) % slides.length);
+          goTo(getNextIndex());
         });
       }
 
-      if (btnPrev) {
-        btnPrev.addEventListener("click", (event) => {
-          event.preventDefault();
-          resetAutoplay();
-          goTo((activeIndex - 1 + slides.length) % slides.length);
-        });
-      }
+      bindCarouselControl(btnNext, () => (activeIndex + 1) % slides.length);
+      bindCarouselControl(
+        btnPrev,
+        () => (activeIndex - 1 + slides.length) % slides.length
+      );
 
       function onKeyDown(e) {
         if (!isInView || isSingle) return;
