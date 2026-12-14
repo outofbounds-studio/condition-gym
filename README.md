@@ -52,7 +52,7 @@ Smooth scroll uses [Osmo Lenis Smooth Scroll Setup](https://www.osmo.supply/reso
 
 Do not rename `data-transition-*` or `data-barba-*` attributes.
 
-The shutter is [Osmo Shutter Page Transition](https://www.osmo.supply/resource/shutter-page-transition) as-is. Fill is **Teal `#6cc8c0`**. Incoming pages always start at the top, but **scroll is not reset until the shutters have covered the outgoing page** (`startEnter`). Do not `window.scrollTo` / `lenis.scrollTo` at enter t=0 — that snaps the old page into view. Lenis is stopped for the transition; the incoming container is `position: fixed; top: 0` until `pageReady`.
+The shutter is [Osmo Shutter Page Transition](https://www.osmo.supply/resource/shutter-page-transition) as-is. Fill is **true black `#000000`**, not Body ink `#0b0c0c`, not teal, not bone. Incoming pages always start at the top, but **scroll is not reset until the shutters have covered the outgoing page** (`startEnter`). Do not `window.scrollTo` / `lenis.scrollTo` at enter t=0 — that snaps the old page into view. Lenis is stopped for the transition; the incoming container is `position: fixed; top: 0` until `pageReady`.
 
 Persistent navbar (Webflow component **Navbar**) is a sibling of `main[data-barba=container]`, outside the Barba container. Links use `data-barba-update`. Condensed width is a CSS custom property:
 

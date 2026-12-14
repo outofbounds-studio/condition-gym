@@ -28,8 +28,8 @@ html body .transition__shutter,
 html body [data-transition-shutter],
 .transition__shutter,
 [data-transition-shutter] {
-  /* Teal — brand cover on ink Body. */
-  background-color: #6cc8c0;
+  /* True black — darker than body ink `#0b0c0c`. Not teal, not bone. */
+  background-color: #000000;
   width: 100%;
   height: 100%;
   flex: 1;
