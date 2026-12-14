@@ -402,21 +402,21 @@
 
     const locationRoot = nav.querySelector(".nav_location");
     const locationToggle = nav.querySelector("[data-nav-location-toggle]");
-    const hoverMq = window.matchMedia("(hover: hover) and (pointer: fine)");
 
     const setLocationOpen = (open) => {
       nav.setAttribute("data-nav-location", open ? "true" : "false");
       locationToggle?.setAttribute("aria-expanded", open ? "true" : "false");
     };
 
-    locationRoot?.addEventListener("mouseenter", () => {
-      if (hoverMq.matches) setLocationOpen(true);
-    });
-    locationRoot?.addEventListener("mouseleave", () => {
-      if (hoverMq.matches) setLocationOpen(false);
+    locationToggle?.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const open = nav.getAttribute("data-nav-location") === "true";
+      setLocationOpen(!open);
     });
 
-    locationToggle?.addEventListener("click", (event) => {
+    locationToggle?.addEventListener("keydown", (event) => {
+      if (event.key !== " ") return;
       event.preventDefault();
       const open = nav.getAttribute("data-nav-location") === "true";
       setLocationOpen(!open);
@@ -426,12 +426,67 @@
       if (event.key !== "Escape") return;
       setLocationOpen(false);
       if (locationRoot?.contains(document.activeElement)) {
-        locationToggle?.blur();
+        locationToggle?.focus();
       }
     });
 
     document.addEventListener("click", (event) => {
-      if (!nav.contains(event.target)) setLocationOpen(false);
+      if (locationRoot?.contains(event.target)) return;
+      setLocationOpen(false);
+    });
+
+    document.addEventListener("focusin", (event) => {
+      if (locationRoot?.contains(event.target)) return;
+      setLocationOpen(false);
+    });
+
+    locationRoot?.querySelectorAll(".nav_location-link").forEach((link) => {
+      link.addEventListener("click", () => setLocationOpen(false));
+    });
+  }
+
+  function closeNavLocation() {
+    document.querySelectorAll("[data-nav]").forEach((nav) => {
+      nav.setAttribute("data-nav-location", "false");
+      nav
+        .querySelector("[data-nav-location-toggle]")
+        ?.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  function isManchesterPage(container) {
+    const scope = container && container.getAttribute ? container : document;
+    const ns =
+      scope.getAttribute?.("data-barba-namespace") ||
+      document
+        .querySelector("[data-barba='container']")
+        ?.getAttribute("data-barba-namespace") ||
+      "";
+    if (ns === "manchester") return true;
+    const path = window.location.pathname || "";
+    return /\/manchester(?:\/|$)/i.test(path);
+  }
+
+  function setNavLocationLabel(label) {
+    document.querySelectorAll("[data-nav] .nav_location-label").forEach((el) => {
+      const current = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (current === label) return;
+      delete el.dataset.navCharsBound;
+      el.textContent = label;
+      splitNavChars(el, 0.01);
+    });
+  }
+
+  function syncNavLocation(container) {
+    const manchester = isManchesterPage(container);
+    setNavLocationLabel(manchester ? "Manchester" : "Leeds");
+    document.querySelectorAll("[data-nav] .nav_location-link").forEach((link) => {
+      const href = (link.getAttribute("href") || "").toLowerCase();
+      const isManLink = href.includes("manchester");
+      const active = manchester ? isManLink : !isManLink;
+      link.classList.toggle("is-active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
     });
   }
 
@@ -550,6 +605,7 @@
     initNavChrome();
     initNavLinkStagger();
     initNavCondense();
+    syncNavLocation();
   }
 
   /**
@@ -1172,6 +1228,8 @@
     nextPage = next || document;
     features.afterEnter?.(nextPage);
     initNavLinkStagger();
+    closeNavLocation();
+    syncNavLocation(nextPage);
     initButton038();
     initVimeoBGVideo(nextPage);
     initLineRevealWhenReady(nextPage);
@@ -2942,7 +3000,10 @@
     // Osmo waits until the leave cover has finished, then reveals next.
     // Reset scroll here — shutter is closed, next still hidden — so the
     // outgoing page never jumps to top in view.
-    tl.call(() => resetScrollUnderShutter(next), null, "startEnter");
+    tl.call(() => {
+      resetScrollUnderShutter(next);
+      closeNavLocation();
+    }, null, "startEnter");
     tl.set(next, { autoAlpha: 1 }, "startEnter");
 
     tl.to(
@@ -3040,6 +3101,7 @@
 
     barba.hooks.enter((data) => {
       initBarbaNavUpdate(data);
+      syncNavLocation(data.next.container);
     });
 
     barba.hooks.afterEnter((data) => {

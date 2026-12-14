@@ -223,7 +223,7 @@ html body .nav_location,
   position: relative;
 }
 
-/* Hover bridge: hit area connecting the Outline pill to the list (no dead gap). */
+/* Hit area connecting the Outline pill to the list once it is open. */
 html body .nav_location::after,
 .nav_location::after {
   content: "";
@@ -236,9 +236,7 @@ html body .nav_location::after,
   pointer-events: none;
 }
 
-.nav[data-nav-location="true"] .nav_location::after,
-.nav_location:hover::after,
-.nav_location:focus-within::after {
+.nav[data-nav-location="true"] .nav_location::after {
   pointer-events: auto;
 }
 
@@ -341,32 +339,16 @@ html body .nav_location-list::before,
   pointer-events: none;
 }
 
-.nav[data-nav-location="true"] .nav_location-list,
-.nav_location:focus-within .nav_location-list {
+.nav[data-nav-location="true"] .nav_location-list {
+  display: flex;
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transform: translateY(0em) rotate(0.001deg);
 }
 
-.nav[data-nav-location="true"] .nav_chevron,
-.nav_location:focus-within .nav_chevron {
+.nav[data-nav-location="true"] .nav_chevron {
   transform: rotate(180deg);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  html body .nav_location:hover .nav_location-list,
-  .nav_location:hover .nav_location-list {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateY(0em) rotate(0.001deg);
-  }
-
-  html body .nav_location:hover .nav_chevron,
-  .nav_location:hover .nav_chevron {
-    transform: rotate(180deg);
-  }
 }
 
 html body .nav_location-link,
