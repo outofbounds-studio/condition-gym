@@ -177,8 +177,8 @@ html body .nav_bar,
   margin-inline: auto;
   padding: calc(20px - 6px * var(--nav-progress))
     calc(30px - 6px * var(--nav-progress));
-  /* Glass lives on ::before so backdrop-filter does not trap
-     the mobile overlay's position:fixed (centered Osmo scale). */
+  /* Glass on ::before so the pill fill grows with height-reveal
+     without backdrop-filter trapping descendants. */
   background-color: transparent;
   border: 1px solid rgba(244, 242, 238, 0.1);
   backdrop-filter: none;
@@ -420,6 +420,17 @@ html body .nav_collapse,
   min-width: 0;
 }
 
+html body .nav_collapse [data-navigation-slot],
+.nav_collapse [data-navigation-slot] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 28px;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+}
+
 html body .nav_links,
 .nav_links {
   display: flex;
@@ -637,33 +648,41 @@ html[data-nav-lock="true"] {
 }
 
 /*
-  Centered Scaling Navigation Bar by Osmo — motion adapted onto Condition chrome.
+  Centered Scaling Navigation Bar by Osmo — height-reveal on Condition chrome.
   https://www.osmo.supply/resource/centered-scaling-navigation-bar
-  Overlay is the same width as the glass pill and scales from that chrome
-  (not a detached viewport-centred card). Items use [data-navigation-item] stagger.
+  The glass pill itself grows downward (same width, same ::before glass).
+  Menu is clipped with grid 0fr→1fr, not a scale-from-centre card.
 */
 @media screen and (max-width: 1279px) {
   html body .nav,
   .nav {
     padding: var(--nav-inset-top) var(--nav-gutter) 0;
-    --nav-scale-origin-y: calc(20px - 6px * var(--nav-progress) + 18px);
   }
 
   html body .nav_bar,
   .nav_bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: start;
+    column-gap: 16px;
+    row-gap: 0;
     overflow: visible;
   }
 
   html body .nav_brand,
-  html body .nav_toggle,
-  .nav_brand,
-  .nav_toggle {
+  .nav_brand {
+    grid-column: 1;
+    grid-row: 1;
     z-index: 2;
   }
 
   html body .nav_toggle,
   .nav_toggle {
     display: inline-flex;
+    grid-column: 2;
+    grid-row: 1;
+    z-index: 2;
   }
 
   html body .nav [data-navigation-bg],
@@ -687,52 +706,53 @@ html[data-nav-lock="true"] {
     pointer-events: auto;
   }
 
-  /* One glass surface: the growing panel replaces the closed pill fill. */
-  .nav[data-navigation-status="active"] .nav_bar::before,
-  .nav[data-nav-open="true"] .nav_bar::before {
-    opacity: 0;
-  }
-
   html body .nav_collapse,
   .nav_collapse {
-    display: flex;
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: auto;
-    z-index: 0;
-    box-sizing: border-box;
-    width: auto;
-    max-width: none;
-    max-height: min(80vh, calc(100vh - var(--nav-inset-top) - 12px));
-    overflow-x: hidden;
-    overflow-y: auto;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: 0fr;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    position: relative;
+    z-index: 1;
     align-items: stretch;
-    gap: 20px;
-    padding: calc(20px - 6px * var(--nav-progress) + 36px + 16px)
-      calc(30px - 6px * var(--nav-progress))
-      calc(20px - 6px * var(--nav-progress));
-    border-radius: inherit;
-    background-color: var(--nav-glass);
-    border: 1px solid rgba(244, 242, 238, 0.1);
-    backdrop-filter: blur(var(--nav-blur));
-    -webkit-backdrop-filter: blur(var(--nav-blur));
+    justify-content: stretch;
+    gap: 0;
+    width: 100%;
+    max-width: none;
+    max-height: min(70vh, calc(100vh - var(--nav-inset-top) - 80px));
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     box-shadow: none;
-    visibility: hidden;
+    visibility: visible;
     pointer-events: none;
-    transform: scale(0) rotate(0.001deg);
-    transform-origin: 50% var(--nav-scale-origin-y, 38px);
-    transition: transform 0.6s cubic-bezier(0.625, 0.05, 0, 1),
-      visibility 0.6s cubic-bezier(0.625, 0.05, 0, 1);
+    transform: none;
+    transition: grid-template-rows 0.6s cubic-bezier(0.625, 0.05, 0, 1);
   }
 
   .nav[data-navigation-status="active"] .nav_collapse,
   .nav[data-nav-open="true"] .nav_collapse {
-    visibility: visible;
+    grid-template-rows: 1fr;
     pointer-events: auto;
-    transform: scale(1) rotate(0.001deg);
+  }
+
+  html body .nav_collapse [data-navigation-slot],
+  .nav_collapse [data-navigation-slot] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 20px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    min-height: 0;
+    width: 100%;
+    padding: 16px 0 4px;
   }
 
   html body .nav_collapse [data-navigation-item],

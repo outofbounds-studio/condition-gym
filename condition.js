@@ -400,13 +400,21 @@
    * Centered Scaling Navigation Bar by Osmo
    * https://www.osmo.supply/resource/centered-scaling-navigation-bar
    * Motion (status, toggle/close, item delay, ESC, Lenis stop) kept.
-   * Markup stays Condition chrome — full clone would fight the glass pill.
+   * The glass pill height-reveals the menu (0fr→1fr slot). Full clone
+   * would fight Condition chrome.
    */
   function initCenteredScalingNavigationBar(nav) {
     if (!nav) return;
 
     const collapse = nav.querySelector(".nav_collapse");
     if (collapse && !collapse.id) collapse.id = NAV_MENU_ID;
+
+    if (collapse && !collapse.querySelector("[data-navigation-slot]")) {
+      const slot = document.createElement("div");
+      slot.setAttribute("data-navigation-slot", "");
+      while (collapse.firstChild) slot.appendChild(collapse.firstChild);
+      collapse.appendChild(slot);
+    }
 
     if (nav.getAttribute("data-navigation-status") == null) {
       nav.setAttribute("data-navigation-status", "not-active");
