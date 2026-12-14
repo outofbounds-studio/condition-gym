@@ -841,6 +841,15 @@
    * Osmo Accordion CSS Animation
    * https://www.osmo.supply/resource/accordion-css-animation
    */
+  function syncFaqMarks(accordion) {
+    accordion.querySelectorAll("[data-accordion-status]").forEach((item) => {
+      const mark = item.querySelector(".faq_icon p, .faq_mark");
+      if (!mark) return;
+      const active = item.getAttribute("data-accordion-status") === "active";
+      mark.textContent = active ? "−" : "+";
+    });
+  }
+
   function initAccordionCSS(root) {
     const scope = root && root.querySelectorAll ? root : document;
     scope.querySelectorAll("[data-accordion-css-init]").forEach((accordion) => {
@@ -850,6 +859,7 @@
       if (firstItem && !accordion.querySelector('[data-accordion-status="active"]')) {
         firstItem.setAttribute("data-accordion-status", "active");
       }
+      syncFaqMarks(accordion);
       const closeSiblings =
         accordion.getAttribute("data-accordion-close-siblings") === "true";
       accordion.addEventListener("click", (event) => {
@@ -872,6 +882,7 @@
               }
             });
         }
+        syncFaqMarks(accordion);
       });
     });
   }

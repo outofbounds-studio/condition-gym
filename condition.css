@@ -1508,19 +1508,15 @@ html body .types_thumb_img,
 .faq_icon,
 .accordion-css__item-icon {
   transition: transform 0.6s cubic-bezier(0.625, 0.05, 0, 1);
+  background-color: transparent;
+  box-shadow: none;
 }
 
-[data-accordion-status="active"] .faq_icon::before,
-[data-accordion-status="active"] .accordion-css__item-icon.is-plus::before {
-  content: "−";
-}
-
-.faq_icon::before {
-  content: "+";
-}
-
-.faq_icon p {
-  display: none;
+.faq_icon::before,
+.faq_icon::after,
+.accordion-css__item-icon::before,
+.accordion-css__item-icon::after {
+  content: none;
 }
 
 [data-accordion-status="active"] .faq_item {
