@@ -125,10 +125,28 @@
     }
   }
 
-  function scrollToTop() {
-    window.scrollTo(0, 0);
+  /**
+   * Jump window/Lenis to 0 without a visible tween. Call only while the
+   * shutter covers the outgoing page (or the next container is still hidden /
+   * position:fixed). Never run this at enter t=0 — that snaps the outgoing
+   * page into view before the cover.
+   */
+  function resetScrollUnderShutter(container) {
+    stopLenis();
 
-    if (hasLenis && lenis) {
+    const html = document.documentElement;
+    const previousBehavior = html.style.scrollBehavior;
+    html.style.scrollBehavior = "auto";
+    window.scrollTo(0, 0);
+    html.scrollTop = 0;
+    document.body.scrollTop = 0;
+    html.style.scrollBehavior = previousBehavior;
+
+    if (container) {
+      container.scrollTop = 0;
+    }
+
+    if (hasLenis && lenis && typeof lenis.scrollTo === "function") {
       lenis.scrollTo(0, { immediate: true, force: true });
     }
   }
@@ -1000,6 +1018,7 @@
    * https://www.osmo.supply/resource/masked-text-reveal
    * Skip Home video hero (.h1.is-home / [data-vimeo-bg-init]).
    * Inner-hero headings play on load (after the Barba shutter), not on scroll.
+   * Line masks use Osmo Solve Cut-off Letters (.line-mask in condition.css).
    */
   const splitConfig = {
     lines: { duration: 0.8, stagger: 0.08 },
@@ -2843,6 +2862,7 @@
     const totalCoverDuration = TRANSITION_DURATION + SHUTTER_STAGGER_AMOUNT;
 
     if (!transitionPanel) {
+      tl.call(() => resetScrollUnderShutter(next));
       tl.set(next, { autoAlpha: 1 });
       tl.add("pageReady");
       tl.call(() => resetPage(next), null, "pageReady");
@@ -2854,6 +2874,7 @@
     const allShutters = transitionPanel.querySelectorAll("[data-transition-shutter]");
 
     if (getReducedMotion()) {
+      tl.call(() => resetScrollUnderShutter(next));
       tl.set(next, { autoAlpha: 1 });
       tl.add("pageReady");
       tl.call(() => resetPage(next), null, "pageReady");
@@ -2862,10 +2883,12 @@
       });
     }
 
-    tl.call(scrollToTop, null, 0);
-
     tl.add("startEnter", totalCoverDuration);
 
+    // Osmo waits until the leave cover has finished, then reveals next.
+    // Reset scroll here — shutter is closed, next still hidden — so the
+    // outgoing page never jumps to top in view.
+    tl.call(() => resetScrollUnderShutter(next), null, "startEnter");
     tl.set(next, { autoAlpha: 1 }, "startEnter");
 
     tl.to(

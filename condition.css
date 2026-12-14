@@ -1573,8 +1573,10 @@ html body .types_thumb_img,
 
 /* Osmo Solve Cut-Off Letters (SplitText)
    https://www.osmo.supply/resource/solve-cut-off-letters-split-text
-   SplitText mask: "lines" + linesClass: "line" names the clip wrapper .line-mask */
-.line-mask {
+   SplitText mask: "lines" + linesClass: "line" names the clip wrapper .line-mask.
+   .text-line-mask is the same fix for line-reveal testimonials. */
+.line-mask,
+.text-line-mask {
   padding-bottom: 0.1em;
   margin-bottom: -0.1em;
 }
