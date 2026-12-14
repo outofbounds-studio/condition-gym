@@ -1451,9 +1451,18 @@ html body .types_thumb_img,
   position: absolute;
 }
 
+/* Chip Idle/Selected live on Designer `.chip` / `.chip.is-selected`.
+   Osmo toggles `data-filter-status` + `is-selected`; keep the Selected paint
+   here so a click still fills bone if Designer class lags. */
+.chip,
+.chip[data-filter-target] {
+  cursor: pointer;
+}
+
 .chip[data-filter-status="active"] {
-  background-color: var(--bone);
-  color: var(--ink);
+  background-color: var(--color-bone, #f4f2ee);
+  color: var(--color-ink, #0b0c0c);
+  border-color: var(--color-bone, #f4f2ee);
 }
 
 /* Osmo Live Form Validation (Advanced) — state classes only */

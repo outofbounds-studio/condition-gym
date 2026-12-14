@@ -652,14 +652,21 @@
             isActive ? "active" : "not-active"
           );
           button.setAttribute("aria-pressed", isActive ? "true" : "false");
+          button.classList.toggle("is-selected", isActive);
         });
       };
 
       buttons.forEach((button) => {
-        button.addEventListener("click", () => {
+        const activate = () => {
           const target = button.getAttribute("data-filter-target");
           if (button.getAttribute("data-filter-status") === "active") return;
           handleFilter(target);
+        };
+        button.addEventListener("click", activate);
+        button.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          activate();
         });
       });
     });
