@@ -736,15 +736,10 @@ html body .button.is-outline[data-button-038] [data-button-038-bg],
   border: 1px solid var(--color-ink, var(--ink));
 }
 
-html body .button.is-outline.is-on-ink,
-.button.is-outline.is-on-ink {
-  border-color: var(--outline, rgba(244, 242, 238, 0.28));
-}
-
 html body .button.is-outline.is-on-ink[data-button-038] [data-button-038-bg],
 .button.is-outline.is-on-ink[data-button-038] [data-button-038-bg] {
   background-color: transparent;
-  border-color: var(--outline, rgba(244, 242, 238, 0.28));
+  border-color: var(--color-bone, #f4f2ee);
 }
 
 html body .button[data-button-038] [data-button-038-inner],
