@@ -1524,7 +1524,7 @@ html body .types_thumb_img,
 }
 
 [data-accordion-status="active"] .faq_item {
-  border-left: 2px solid var(--teal);
+  border-left: 2px solid var(--color-teal, #6cc8c0);
 }
 
 /* Osmo Tab System with Autoplay */
