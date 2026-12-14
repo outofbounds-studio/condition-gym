@@ -1045,6 +1045,7 @@
       scope.querySelectorAll('[data-split="heading"]').forEach((heading) => {
         if (heading.getAttribute("data-split-ready") === "true") return;
         if (isHomeHeroHeading(heading)) return;
+        if (heading.classList.contains("hero_lead")) return;
 
         heading.setAttribute("data-split-ready", "true");
 
@@ -1067,6 +1068,7 @@
           type: typesToSplit.join(", "),
           mask: "lines",
           autoSplit: true,
+          // linesClass "line" → mask wrappers get .line-mask (Osmo cut-off letters)
           linesClass: "line",
           wordsClass: "word",
           charsClass: "letter",

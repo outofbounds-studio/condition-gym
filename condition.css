@@ -1571,6 +1571,14 @@ html body .types_thumb_img,
   visibility: hidden;
 }
 
+/* Osmo Solve Cut-Off Letters (SplitText)
+   https://www.osmo.supply/resource/solve-cut-off-letters-split-text
+   SplitText mask: "lines" + linesClass: "line" names the clip wrapper .line-mask */
+.line-mask {
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
 .wf-design-mode [data-split="heading"],
 .w-editor [data-split="heading"] {
   visibility: visible !important;
