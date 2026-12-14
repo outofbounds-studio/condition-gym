@@ -2289,12 +2289,15 @@
    * Parallax Image Gallery with Thumbnails by Osmo [https://osmo.supply/]
    * https://www.osmo.supply/resource/parallax-image-gallery-with-thumbnails
    *
-   * Motion as-is (Observer, slideshow-wipe, xPercent + inner parallax).
-   * Condition chrome (84% current, next peek, labelled thumbs) lives in CSS.
-   * Re-inits on Barba enter; destroy() on leave.
+   * Motion as-is (slideshow-wipe, xPercent + inner parallax, thumb clicks).
+   * Jamie: no wheel / scroll control (Lenis jerk). Autoplay + grab (Observer
+   * touch/pointer onLeft/onRight) + thumbnail clicks. Peek is GSAP xPercent
+   * 100 on the next slide — same property Osmo animates. Re-inits on Barba
+   * enter; destroy() on leave.
    */
 
   const PARALLAX_GALLERY_CLEANUPS = [];
+  const SLIDESHOW_AUTOPLAY_MS = 4500;
 
   function destroyParallaxImageGalleryThumbnails() {
     while (PARALLAX_GALLERY_CLEANUPS.length) {
@@ -2311,15 +2314,19 @@
     const ui = {
       el,
       slides: Array.from(el.querySelectorAll('[data-slideshow="slide"]')),
-      inner: Array.from(el.querySelectorAll('[data-slideshow="parallax"]')),
       thumbs: Array.from(el.querySelectorAll('[data-slideshow="thumb"]')),
     };
+    ui.inner = ui.slides.map((slide) =>
+      slide.querySelector('[data-slideshow="parallax"]')
+    );
 
     let current = 0;
     const length = ui.slides.length;
     let animating = false;
     let observer;
     let animationDuration = 0.9;
+    let autoplayTimer = null;
+    const prefersReduced = getReducedMotion();
 
     if (!length) {
       return {
@@ -2339,9 +2346,44 @@
       ui.thumbs[current].classList.add("is--current");
     }
 
+    function stopAutoplay() {
+      if (autoplayTimer) {
+        clearTimeout(autoplayTimer);
+        autoplayTimer = null;
+      }
+    }
+
+    function startAutoplay() {
+      stopAutoplay();
+      if (prefersReduced || length < 2) return;
+      autoplayTimer = setTimeout(() => {
+        navigate(1);
+      }, SLIDESHOW_AUTOPLAY_MS);
+    }
+
+    function parkPeek() {
+      const next = length > 1 ? (current + 1) % length : current;
+      ui.slides.forEach((slide, i) => {
+        const inner = ui.inner[i];
+        const isPeek = i === next && i !== current;
+        slide.classList.toggle("is--peek", isPeek);
+        if (i === current) {
+          gsap.set(slide, { xPercent: 0 });
+          if (inner) gsap.set(inner, { xPercent: 0 });
+        } else if (isPeek) {
+          gsap.set(slide, { xPercent: 100 });
+          if (inner) gsap.set(inner, { xPercent: -50 });
+        } else {
+          gsap.set(slide, { xPercent: 0 });
+          if (inner) gsap.set(inner, { xPercent: 0 });
+        }
+      });
+    }
+
     function navigate(direction, targetIndex = null) {
       if (animating) return;
       animating = true;
+      stopAutoplay();
       if (observer) observer.disable();
 
       const previous = current;
@@ -2361,36 +2403,45 @@
       const upcomingSlide = ui.slides[current];
       const upcomingInner = ui.inner[current];
 
-      gsap
-        .timeline({
-          defaults: {
-            duration: animationDuration,
-            ease: "slideshow-wipe",
-          },
-          onStart: function () {
-            upcomingSlide.classList.add("is--current");
-            if (ui.thumbs[previous]) {
-              ui.thumbs[previous].classList.remove("is--current");
-            }
-            if (ui.thumbs[current]) {
-              ui.thumbs[current].classList.add("is--current");
-            }
-          },
-          onComplete: function () {
-            currentSlide.classList.remove("is--current");
-            animating = false;
+      const tl = gsap.timeline({
+        defaults: {
+          duration: animationDuration,
+          ease: "slideshow-wipe",
+        },
+        onStart: function () {
+          upcomingSlide.classList.remove("is--peek");
+          upcomingSlide.classList.add("is--current");
+          if (ui.thumbs[previous]) {
+            ui.thumbs[previous].classList.remove("is--current");
+          }
+          if (ui.thumbs[current]) {
+            ui.thumbs[current].classList.add("is--current");
+          }
+        },
+        onComplete: function () {
+          currentSlide.classList.remove("is--current");
+          parkPeek();
+          animating = false;
+          startAutoplay();
+          if (observer) {
             setTimeout(() => observer.enable(), animationDuration);
-          },
-        })
-        .to(currentSlide, { xPercent: -direction * 100 }, 0)
-        .to(currentInner, { xPercent: direction * 50 }, 0)
-        .fromTo(upcomingSlide, { xPercent: direction * 100 }, { xPercent: 0 }, 0)
-        .fromTo(
+          }
+        },
+      });
+
+      tl.to(currentSlide, { xPercent: -direction * 100 }, 0);
+      if (currentInner) {
+        tl.to(currentInner, { xPercent: direction * 50 }, 0);
+      }
+      tl.fromTo(upcomingSlide, { xPercent: direction * 100 }, { xPercent: 0 }, 0);
+      if (upcomingInner) {
+        tl.fromTo(
           upcomingInner,
           { xPercent: -direction * 50 },
           { xPercent: 0 },
           0
         );
+      }
     }
 
     function onClick(event) {
@@ -2407,41 +2458,45 @@
       thumb.addEventListener("click", onClick);
     });
 
-    observer = Observer.create({
-      target: el,
-      type: "wheel,touch,pointer",
-      onLeft: () => {
-        if (!animating) navigate(1);
-      },
-      onRight: () => {
-        if (!animating) navigate(-1);
-      },
-      onWheel: (event) => {
-        if (animating) return;
-        if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-          if (event.deltaX > 50) {
-            navigate(1);
-          } else if (event.deltaX < -50) {
-            navigate(-1);
-          }
-        }
-      },
-      wheelSpeed: -1,
-      tolerance: 10,
-    });
+    parkPeek();
+
+    if (hasObserver) {
+      observer = Observer.create({
+        target: el,
+        type: "touch,pointer",
+        onPress: stopAutoplay,
+        onRelease: function () {
+          if (!animating) startAutoplay();
+        },
+        onLeft: () => {
+          if (!animating) navigate(1);
+        },
+        onRight: () => {
+          if (!animating) navigate(-1);
+        },
+        ignore: '[data-slideshow="thumb"], a, button',
+        tolerance: 10,
+      });
+    }
+
+    startAutoplay();
 
     return {
       destroy: function () {
+        stopAutoplay();
         if (observer) observer.kill();
         ui.thumbs.forEach((thumb) => {
           thumb.removeEventListener("click", onClick);
+        });
+        ui.slides.forEach((slide) => {
+          slide.classList.remove("is--peek");
         });
       },
     };
   }
 
   function initParallaxImageGalleryThumbnails(root) {
-    if (!hasObserver || typeof gsap === "undefined") return;
+    if (typeof gsap === "undefined") return;
 
     const scope = root && root.querySelectorAll ? root : document;
     const wrappers = scope.querySelectorAll('[data-slideshow="wrap"]');
@@ -2451,13 +2506,15 @@
       if (wrap.getAttribute("data-slideshow-ready") === "true") return;
       if (!wrap.querySelector('[data-slideshow="slide"]')) return;
 
+      eagerLoadParallaxImages(wrap);
       wrap.setAttribute("data-slideshow-ready", "true");
       const instance = initSlideShow(wrap);
       PARALLAX_GALLERY_CLEANUPS.push(() => {
         instance.destroy();
         wrap.removeAttribute("data-slideshow-ready");
-        wrap.querySelectorAll(".is--current").forEach((node) => {
+        wrap.querySelectorAll(".is--current, .is--peek").forEach((node) => {
           node.classList.remove("is--current");
+          node.classList.remove("is--peek");
         });
       });
     });

@@ -1209,13 +1209,15 @@ html body .parallax-slider__item-visual,
 
 /* ------------------------- Parallax Image Gallery with Thumbnails by Osmo [https://osmo.supply/] ----- */
 /* https://www.osmo.supply/resource/parallax-image-gallery-with-thumbnails
-   Motion CSS as-is (stacked slides, is--current, parallax inner).
-   Condition chrome: 22px tiles (not Osmo .5em), 84% current + next peek
-   at rest (full height, opacity 0.5, crop left/right as peek, no inset),
-   labelled thumbs below the stage (not Osmo overlay dots). */
+   Motion CSS as-is (stacked 100% slides, is--current, inner 100% cover).
+   Condition chrome: wrap is a sibling of .container (full viewport width),
+   list is 84% after the container left gutter so the next slide peeks to
+   the page edge, 22px tiles, labelled thumbs below (not Osmo overlay dots).
+   Peek position is GSAP xPercent only — never a CSS transform. */
 html body [data-slideshow="wrap"].types_slider,
 html body .types_slider,
 .types_slider {
+  --types-gutter: max(40px, calc((100vw - 1440px) / 2 + 40px));
   display: flex;
   flex-direction: column;
   row-gap: 24px;
@@ -1228,6 +1230,7 @@ html body .types_stage {
   overflow: hidden;
   width: 100%;
   height: 560px;
+  padding-left: var(--types-gutter);
 }
 
 html body .types_slides_collection,
@@ -1247,7 +1250,7 @@ html body .types_list.w-dyn-items,
   grid-template-rows: 100%;
   grid-template-columns: 100%;
   place-items: start stretch;
-  width: 100%;
+  width: 84%;
   height: 100%;
   overflow: visible;
 }
@@ -1262,7 +1265,7 @@ html body .types_slide.w-dyn-item,
   grid-area: 1 / 1 / -1 / -1;
   place-items: end start;
   display: grid;
-  width: 84%;
+  width: 100%;
   height: 100%;
   position: relative;
   overflow: hidden;
@@ -1289,26 +1292,33 @@ html body .types_list:has(.types_slide.is--current) .types_slide:first-child:not
   z-index: 0;
 }
 
-html body .types_slide.is--current + .types_slide,
-html body .types_list:has(.types_slide:last-child.is--current) .types_slide:first-child:not(.is--current),
-.types_slide.is--current + .types_slide,
-.types_list:has(.types_slide:last-child.is--current) .types_slide:first-child:not(.is--current) {
+html body .types_slide.is--peek,
+.types_slide.is--peek {
   opacity: 0.5;
   pointer-events: none;
   z-index: 1;
-  transform: translateX(calc(100% + 24px));
 }
 
 html body .types_slide_img,
 .types_slide_img {
   object-fit: cover;
   will-change: transform;
-  width: 115%;
+  width: 100%;
   max-width: none;
   height: 100%;
   position: absolute;
-  left: -7.5%;
+  left: 0;
   top: 0;
+}
+
+html body .types_thumbs_collection,
+html body .types_thumbs_collection.w-dyn-list,
+.types_thumbs_collection,
+.types_thumbs_collection.w-dyn-list {
+  width: 100%;
+  margin: 0;
+  padding-left: var(--types-gutter);
+  padding-right: var(--types-gutter);
 }
 
 html body .types_nav,
@@ -1356,14 +1366,20 @@ html body .types_thumb_img,
 }
 
 @media screen and (max-width: 991px) {
+  html body [data-slideshow="wrap"].types_slider,
+  html body .types_slider,
+  .types_slider {
+    --types-gutter: max(18px, calc((100vw - 1440px) / 2 + 18px));
+  }
+
   html body .types_stage {
     height: 480px;
   }
 
-  html body .types_slide,
-  html body .types_slide.w-dyn-item,
-  .types_slide,
-  .types_slide.w-dyn-item {
+  html body .types_list,
+  html body .types_list.w-dyn-items,
+  .types_list,
+  .types_list.w-dyn-items {
     width: 88%;
   }
 }
@@ -1373,11 +1389,17 @@ html body .types_thumb_img,
     height: 420px;
   }
 
+  html body .types_list,
+  html body .types_list.w-dyn-items,
+  .types_list,
+  .types_list.w-dyn-items {
+    width: 92%;
+  }
+
   html body .types_slide,
   html body .types_slide.w-dyn-item,
   .types_slide,
   .types_slide.w-dyn-item {
-    width: 92%;
     border-radius: 16px;
   }
 
