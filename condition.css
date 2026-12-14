@@ -1212,12 +1212,14 @@ html body .parallax-slider__item-visual,
    Motion CSS as-is (stacked slides, is--current, list overflow hidden).
    Condition chrome: wrap is a sibling of .container. Track runs from the
    left gutter to the page edge (overflow hidden). Current slide is 84% of
-   that track; next sits at GSAP xPercent 100 so only the right peek shows.
-   Nothing parks on the left. Outgoing is clipped inside the list. */
+   that track; peek sits one slot right with a 12px gap; next-peek is one
+   more slot off-canvas. All three translate together. Nothing parks on
+   the left. Outgoing is clipped inside the list. */
 html body [data-slideshow="wrap"].types_slider,
 html body .types_slider,
 .types_slider {
   --types-gutter: max(40px, calc((100vw - 1440px) / 2 + 40px));
+  --types-peek-gap: 12px;
   display: flex;
   flex-direction: column;
   row-gap: 24px;
@@ -1302,7 +1304,7 @@ html body .types_list:has(.types_slide.is--current) .types_slide:first-child:not
 
 html body .types_slide.is--peek,
 .types_slide.is--peek {
-  opacity: 0.5;
+  opacity: 1;
   visibility: visible;
   pointer-events: none;
   z-index: 1;

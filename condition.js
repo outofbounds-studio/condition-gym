@@ -2345,9 +2345,10 @@
    *
    * Motion as-is (slideshow-wipe, xPercent + inner parallax, thumb clicks).
    * Jamie: no wheel / scroll control (Lenis jerk). Autoplay + grab (Observer
-   * touch/pointer onLeft/onRight) + thumbnail clicks. Right peek only: next
-   * slide is preloaded at xPercent 100 and enters from the right. Outgoing
-   * clips inside the overflow-hidden track. Never park a slide on the left.
+   * touch/pointer onLeft/onRight) + thumbnail clicks. Right peek only: slides
+   * sit on a clipped track (current | gap | peek | next-peek off-canvas).
+   * Peek is already in the track and translates with the current slide —
+   * it must not pop in after the wipe. Never park a slide on the left.
    * Re-inits on Barba enter; destroy() on leave.
    */
 
@@ -2416,22 +2417,52 @@
       }, SLIDESHOW_AUTOPLAY_MS);
     }
 
-    function parkPeek() {
-      const next = length > 1 ? (current + 1) % length : current;
+    function wrappedIndex(index) {
+      return ((index % length) + length) % length;
+    }
+
+    function peekGapPx() {
+      const raw = getComputedStyle(el).getPropertyValue("--types-peek-gap");
+      const n = parseFloat(raw);
+      return Number.isFinite(n) ? n : 12;
+    }
+
+    function offsetFrom(origin, index) {
+      return wrappedIndex(index - origin);
+    }
+
+    function poseAt(offset) {
+      const gap = peekGapPx();
+      return { xPercent: offset * 100, x: offset * gap };
+    }
+
+    function innerAt(offset) {
+      return { xPercent: offset === 0 ? 0 : -50 };
+    }
+
+    function markTrackClasses(origin) {
+      const peekIndex = length > 1 ? wrappedIndex(origin + 1) : origin;
       ui.slides.forEach((slide, i) => {
-        const inner = ui.inner[i];
-        const isPeek = i === next && i !== current;
-        slide.classList.toggle("is--peek", isPeek);
-        if (i === current) {
-          gsap.set(slide, { xPercent: 0 });
-          if (inner) gsap.set(inner, { xPercent: 0 });
-        } else {
-          // Right-only: next is the visible peek; every other slide stays
-          // off-canvas right (clipped). Never xPercent -100 / left peek.
-          gsap.set(slide, { xPercent: 100 });
-          if (inner) gsap.set(inner, { xPercent: -50 });
-        }
+        slide.classList.toggle("is--current", i === origin);
+        slide.classList.toggle("is--peek", i === peekIndex && i !== origin);
       });
+    }
+
+    function parkPeek() {
+      ui.slides.forEach((slide, i) => {
+        const offset = offsetFrom(current, i);
+        gsap.set(slide, poseAt(offset));
+        const inner = ui.inner[i];
+        if (inner) gsap.set(inner, innerAt(offset));
+      });
+      markTrackClasses(current);
+    }
+
+    function signedStep(fromIdx, toIdx) {
+      let delta = toIdx - fromIdx;
+      if (delta > length / 2) delta -= length;
+      if (delta < -length / 2) delta += length;
+      return delta;
     }
 
     function navigate(direction, targetIndex = null) {
@@ -2452,10 +2483,16 @@
               ? current - 1
               : length - 1;
 
-      const currentSlide = ui.slides[previous];
-      const currentInner = ui.inner[previous];
+      const outgoingSlide = ui.slides[previous];
       const upcomingSlide = ui.slides[current];
-      const upcomingInner = ui.inner[current];
+      const peekIndex = length > 1 ? wrappedIndex(current + 1) : current;
+      const step = signedStep(previous, current);
+
+      upcomingSlide.classList.add("is--current");
+      upcomingSlide.classList.remove("is--peek");
+      ui.slides.forEach((slide, i) => {
+        slide.classList.toggle("is--peek", i === peekIndex && i !== current);
+      });
 
       const tl = gsap.timeline({
         defaults: {
@@ -2463,8 +2500,6 @@
           ease: "slideshow-wipe",
         },
         onStart: function () {
-          upcomingSlide.classList.remove("is--peek");
-          upcomingSlide.classList.add("is--current");
           if (ui.thumbs[previous]) {
             ui.thumbs[previous].classList.remove("is--current");
           }
@@ -2473,7 +2508,7 @@
           }
         },
         onComplete: function () {
-          currentSlide.classList.remove("is--current");
+          outgoingSlide.classList.remove("is--current");
           parkPeek();
           animating = false;
           startAutoplay();
@@ -2483,19 +2518,21 @@
         },
       });
 
-      // Always wipe outgoing left (clipped) and incoming from the right.
-      // Upcoming is already at xPercent 100 from parkPeek — .to() not fromTo,
-      // so it does not pop from 0 / -100.
-      tl.to(currentSlide, { xPercent: -100 }, 0);
-      if (currentInner) {
-        tl.to(currentInner, { xPercent: 50 }, 0);
-      }
-      gsap.set(upcomingSlide, { xPercent: 100 });
-      if (upcomingInner) gsap.set(upcomingInner, { xPercent: -50 });
-      tl.to(upcomingSlide, { xPercent: 0 }, 0);
-      if (upcomingInner) {
-        tl.to(upcomingInner, { xPercent: 0 }, 0);
-      }
+      ui.slides.forEach((slide, i) => {
+        const start = offsetFrom(previous, i);
+        let fromPose = start;
+        let toPose = start - step;
+        if (step < 0 && i === current) {
+          fromPose = -1;
+          toPose = 0;
+        }
+        gsap.set(slide, poseAt(fromPose));
+        tl.to(slide, poseAt(toPose), 0);
+        const inner = ui.inner[i];
+        if (inner) {
+          tl.to(inner, innerAt(toPose), 0);
+        }
+      });
     }
 
     function onClick(event) {
@@ -2513,6 +2550,11 @@
     });
 
     parkPeek();
+
+    function onResize() {
+      if (!animating) parkPeek();
+    }
+    window.addEventListener("resize", onResize);
 
     if (hasObserver) {
       observer = Observer.create({
@@ -2538,6 +2580,7 @@
     return {
       destroy: function () {
         stopAutoplay();
+        window.removeEventListener("resize", onResize);
         if (observer) observer.kill();
         ui.thumbs.forEach((thumb) => {
           thumb.removeEventListener("click", onClick);
