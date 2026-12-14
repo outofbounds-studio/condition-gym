@@ -18,6 +18,8 @@
   const NAV_ST_ID = "condition-nav-condense";
   const NAV_CONDENSE_START = 48;
   const NAV_CONDENSE_DISTANCE = 96;
+  const NAV_BURGER_MQ = "(max-width: 1279px)";
+  const NAV_MENU_ID = "nav-menu";
 
   const hasLenis = typeof window.Lenis !== "undefined";
   const hasScrollTrigger = typeof window.ScrollTrigger !== "undefined";
@@ -327,9 +329,54 @@
     return document.querySelector("[data-nav]");
   }
 
-  function closeNavChrome() {
+  function isNavBurgerViewport() {
+    return window.matchMedia(NAV_BURGER_MQ).matches;
+  }
+
+  function lockNavScroll() {
+    document.documentElement.setAttribute("data-nav-lock", "true");
+    stopLenis();
+  }
+
+  function unlockNavScroll() {
+    document.documentElement.removeAttribute("data-nav-lock");
+  }
+
+  function syncNavMenuInert(nav) {
+    const collapse = nav.querySelector(".nav_collapse");
+    if (!collapse) return;
+    const burger = isNavBurgerViewport();
+    const open = nav.getAttribute("data-nav-open") === "true";
+    collapse.toggleAttribute("inert", burger && !open);
+    if (burger) collapse.setAttribute("data-lenis-prevent", "");
+    else collapse.removeAttribute("data-lenis-prevent");
+  }
+
+  function setNavOpen(nav, open, { resumeScroll = true } = {}) {
+    const toggle = nav.querySelector("[data-nav-toggle]");
+    nav.setAttribute("data-nav-open", open ? "true" : "false");
+    nav.setAttribute(
+      "data-navigation-status",
+      open ? "active" : "not-active"
+    );
+    toggle?.setAttribute("aria-expanded", open ? "true" : "false");
+    toggle?.setAttribute("aria-label", open ? "Close menu" : "Menu");
+    syncNavMenuInert(nav);
+    if (open) {
+      nav.setAttribute("data-nav-location", "false");
+      nav
+        .querySelector("[data-nav-location-toggle]")
+        ?.setAttribute("aria-expanded", "false");
+      lockNavScroll();
+    } else {
+      unlockNavScroll();
+      if (resumeScroll) startLenis();
+    }
+  }
+
+  function closeNavChrome({ resumeScroll = true } = {}) {
     document.querySelectorAll("[data-nav]").forEach((nav) => {
-      nav.setAttribute("data-nav-open", "false");
+      setNavOpen(nav, false, { resumeScroll });
       nav.setAttribute("data-nav-location", "false");
       nav
         .querySelectorAll("[data-nav-toggle], [data-nav-location-toggle]")
@@ -337,6 +384,57 @@
           btn.setAttribute("aria-expanded", "false");
         });
     });
+  }
+
+  function getNavFocusables(nav) {
+    const selector =
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    return [...nav.querySelectorAll(selector)].filter((el) => {
+      if (el.closest("[inert]")) return false;
+      const style = window.getComputedStyle(el);
+      return style.display !== "none" && style.visibility !== "hidden";
+    });
+  }
+
+  /**
+   * Centered Scaling Navigation Bar by Osmo
+   * https://www.osmo.supply/resource/centered-scaling-navigation-bar
+   * Motion (status, toggle/close, item delay, ESC, Lenis stop) kept.
+   * Markup stays Condition chrome — full clone would fight the glass pill.
+   */
+  function initCenteredScalingNavigationBar(nav) {
+    if (!nav) return;
+
+    const collapse = nav.querySelector(".nav_collapse");
+    if (collapse && !collapse.id) collapse.id = NAV_MENU_ID;
+
+    if (nav.getAttribute("data-navigation-status") == null) {
+      nav.setAttribute("data-navigation-status", "not-active");
+    }
+
+    const items = nav.querySelectorAll(
+      ".nav_collapse .nav_link, .nav_collapse .nav_actions .button"
+    );
+    items.forEach((item, index) => {
+      item.setAttribute("data-navigation-item", "");
+      item.style.transitionDelay = `${index * 0.05}s`;
+    });
+
+    if (!nav.querySelector("[data-navigation-bg]")) {
+      const bg = document.createElement("div");
+      bg.setAttribute("data-navigation-bg", "");
+      bg.setAttribute("data-navigation-toggle", "close");
+      bg.setAttribute("aria-hidden", "true");
+      nav.insertBefore(bg, nav.firstChild);
+    }
+
+    const toggle = nav.querySelector("[data-nav-toggle]");
+    if (toggle) {
+      toggle.setAttribute("data-navigation-toggle", "toggle");
+      toggle.setAttribute("aria-controls", collapse?.id || NAV_MENU_ID);
+    }
+
+    syncNavMenuInert(nav);
   }
 
   function initNavCondense() {
@@ -389,17 +487,9 @@
     if (!nav || nav.dataset.navBound === "true") return;
     nav.dataset.navBound = "true";
 
-    const toggle = nav.querySelector("[data-nav-toggle]");
-    toggle?.addEventListener("click", (event) => {
-      event.preventDefault();
-      const open = nav.getAttribute("data-nav-open") === "true";
-      nav.setAttribute("data-nav-open", open ? "false" : "true");
-      toggle.setAttribute("aria-expanded", open ? "false" : "true");
-      if (!open) {
-        nav.setAttribute("data-nav-location", "false");
-      }
-    });
+    initCenteredScalingNavigationBar(nav);
 
+    const toggle = nav.querySelector("[data-nav-toggle]");
     const locationRoot = nav.querySelector(".nav_location");
     const locationToggle = nav.querySelector("[data-nav-location-toggle]");
 
@@ -407,6 +497,22 @@
       nav.setAttribute("data-nav-location", open ? "true" : "false");
       locationToggle?.setAttribute("aria-expanded", open ? "true" : "false");
     };
+
+    nav.querySelectorAll('[data-navigation-toggle="toggle"]').forEach((btn) => {
+      btn.addEventListener("click", (event) => {
+        event.preventDefault();
+        const open = nav.getAttribute("data-navigation-status") === "active";
+        setNavOpen(nav, !open);
+        if (open) btn.focus?.();
+      });
+    });
+
+    nav.querySelectorAll('[data-navigation-toggle="close"]').forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setNavOpen(nav, false);
+        toggle?.focus?.();
+      });
+    });
 
     locationToggle?.addEventListener("click", (event) => {
       event.preventDefault();
@@ -423,11 +529,42 @@
     });
 
     nav.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") return;
-      setLocationOpen(false);
-      if (locationRoot?.contains(document.activeElement)) {
-        locationToggle?.focus();
+      if (event.key === "Escape" || event.keyCode === 27) {
+        if (nav.getAttribute("data-navigation-status") === "active") {
+          setNavOpen(nav, false);
+          toggle?.focus?.();
+          event.preventDefault();
+          return;
+        }
+        setLocationOpen(false);
+        if (locationRoot?.contains(document.activeElement)) {
+          locationToggle?.focus();
+        }
+        return;
       }
+
+      if (event.key !== "Tab") return;
+      if (nav.getAttribute("data-navigation-status") !== "active") return;
+      if (!isNavBurgerViewport()) return;
+
+      const focusables = getNavFocusables(nav);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" && event.keyCode !== 27) return;
+      if (nav.getAttribute("data-navigation-status") !== "active") return;
+      setNavOpen(nav, false);
+      toggle?.focus?.();
     });
 
     document.addEventListener("click", (event) => {
@@ -436,6 +573,13 @@
     });
 
     document.addEventListener("focusin", (event) => {
+      if (nav.getAttribute("data-navigation-status") === "active") {
+        if (!nav.contains(event.target)) {
+          const focusables = getNavFocusables(nav);
+          focusables[0]?.focus();
+        }
+        return;
+      }
       if (locationRoot?.contains(event.target)) return;
       setLocationOpen(false);
     });
@@ -443,6 +587,21 @@
     locationRoot?.querySelectorAll(".nav_location-link").forEach((link) => {
       link.addEventListener("click", () => setLocationOpen(false));
     });
+
+    nav.querySelectorAll(".nav_collapse a").forEach((link) => {
+      link.addEventListener("click", () => setNavOpen(nav, false));
+    });
+
+    const burgerMq = window.matchMedia(NAV_BURGER_MQ);
+    const onBurgerMq = (event) => {
+      if (event.matches) {
+        syncNavMenuInert(nav);
+        return;
+      }
+      setNavOpen(nav, false);
+      syncNavMenuInert(nav);
+    };
+    burgerMq.addEventListener?.("change", onBurgerMq);
   }
 
   function closeNavLocation() {
@@ -3085,7 +3244,7 @@
         });
         stopLenis();
       }
-      closeNavChrome();
+      closeNavChrome({ resumeScroll: false });
       initBeforeEnterFunctions(data.next.container);
       applyThemeFrom(data.next.container);
       resetWebflow();

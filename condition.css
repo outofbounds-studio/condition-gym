@@ -164,6 +164,7 @@ html body .nav_bar,
 .nav_bar {
   pointer-events: auto;
   position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -176,11 +177,32 @@ html body .nav_bar,
   margin-inline: auto;
   padding: calc(20px - 6px * var(--nav-progress))
     calc(30px - 6px * var(--nav-progress));
-  background-color: var(--nav-glass);
+  /* Glass lives on ::before so backdrop-filter does not trap
+     the mobile overlay's position:fixed (centered Osmo scale). */
+  background-color: transparent;
   border: 1px solid rgba(244, 242, 238, 0.1);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+html body .nav_bar::before,
+.nav_bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background-color: var(--nav-glass);
   backdrop-filter: blur(var(--nav-blur));
   -webkit-backdrop-filter: blur(var(--nav-blur));
-  box-shadow: none;
+  pointer-events: none;
+}
+
+html body .nav_bar > *,
+.nav_bar > * {
+  position: relative;
+  z-index: 1;
 }
 
 .nav:not([data-nav-st="true"]) .nav_bar {
@@ -588,12 +610,43 @@ html body .nav_toggle-bar,
   width: 14px;
   height: 1px;
   background: var(--color-bone);
+  transform: translateY(0) rotate(0.001deg);
+  transition: transform 0.4s cubic-bezier(0.625, 0.05, 0, 1);
 }
 
-@media screen and (max-width: 991px) {
+.nav[data-navigation-status="active"] .nav_toggle-bar:first-of-type,
+.nav[data-nav-open="true"] .nav_toggle-bar:first-of-type {
+  transform: translateY(3px) rotate(45deg);
+}
+
+.nav[data-navigation-status="active"] .nav_toggle-bar:last-of-type,
+.nav[data-nav-open="true"] .nav_toggle-bar:last-of-type {
+  transform: translateY(-3px) rotate(-45deg);
+}
+
+/* Overlay scrim — injected by JS ([data-navigation-bg], Osmo close toggle). */
+html body .nav [data-navigation-bg],
+.nav [data-navigation-bg] {
+  display: none;
+}
+
+/* Lock page scroll while the overlay is open (Lenis stop is not enough:
+   html.lenis.lenis-stopped forces overflow-y auto for the shutter race). */
+html[data-nav-lock="true"] {
+  overflow: hidden !important;
+}
+
+/*
+  Centered Scaling Navigation Bar by Osmo — motion adapted onto Condition chrome.
+  https://www.osmo.supply/resource/centered-scaling-navigation-bar
+  Full swap would replace the glass pill, wordmark, location Outline, and
+  condensed scroll. Below 1280px the collapse is a Condition glass card that
+  scales from the viewport centre; items use Osmo [data-navigation-item] stagger.
+*/
+@media screen and (max-width: 1279px) {
   html body .nav,
   .nav {
-    padding: var(--nav-inset-top) var(--nav-gutter-mobile) 0;
+    padding: var(--nav-inset-top) var(--nav-gutter) 0;
   }
 
   html body .nav_toggle,
@@ -601,39 +654,117 @@ html body .nav_toggle-bar,
     display: inline-flex;
   }
 
+  html body .nav [data-navigation-bg],
+  .nav [data-navigation-bg] {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: rgba(11, 12, 12, 0.72);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.6s cubic-bezier(0.625, 0.05, 0, 1),
+      visibility 0.6s cubic-bezier(0.625, 0.05, 0, 1);
+  }
+
+  .nav[data-navigation-status="active"] [data-navigation-bg],
+  .nav[data-nav-open="true"] [data-navigation-bg] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
   html body .nav_collapse,
   .nav_collapse {
-    display: none;
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    right: 0;
+    display: flex;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    z-index: 1;
+    width: min(520px, calc(100vw - 36px));
+    max-height: min(80vh, 720px);
+    overflow-x: hidden;
+    overflow-y: auto;
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
-    padding: 18px;
+    gap: 20px;
+    padding: 28px 24px 24px;
     border-radius: 24px;
     background-color: var(--nav-glass);
     border: 1px solid rgba(244, 242, 238, 0.1);
     backdrop-filter: blur(var(--nav-blur));
     -webkit-backdrop-filter: blur(var(--nav-blur));
     box-shadow: none;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0) rotate(0.001deg);
+    transform-origin: 50% 50%;
+    transition: transform 0.6s cubic-bezier(0.625, 0.05, 0, 1),
+      visibility 0.6s cubic-bezier(0.625, 0.05, 0, 1);
   }
 
+  .nav[data-navigation-status="active"] .nav_collapse,
   .nav[data-nav-open="true"] .nav_collapse {
-    display: flex;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1) rotate(0.001deg);
+  }
+
+  html body .nav_collapse [data-navigation-item],
+  .nav_collapse [data-navigation-item] {
+    opacity: 0;
+    transform: translateY(1em) rotate(0.001deg);
+    transition: transform 0.6s cubic-bezier(0.625, 0.05, 0, 1),
+      opacity 0.6s cubic-bezier(0.625, 0.05, 0, 1);
+  }
+
+  .nav[data-navigation-status="active"] .nav_collapse [data-navigation-item],
+  .nav[data-nav-open="true"] .nav_collapse [data-navigation-item] {
+    opacity: 1;
+    transform: translateY(0em) rotate(0.001deg);
   }
 
   html body .nav_links,
   .nav_links {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    align-items: stretch;
+    gap: 4px;
+    width: 100%;
+  }
+
+  html body .nav_link,
+  .nav_link {
+    justify-content: center;
+    width: 100%;
+    padding: 12px 8px;
+    font-size: 14px;
+    white-space: nowrap;
+    text-align: center;
   }
 
   html body .nav_actions,
   .nav_actions {
-    flex-wrap: wrap;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 100%;
+    gap: 12px;
+  }
+
+  html body .nav_actions .button,
+  .nav_actions .button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media screen and (max-width: 991px) {
+  html body .nav,
+  .nav {
+    padding: var(--nav-inset-top) var(--nav-gutter-mobile) 0;
   }
 }
 
@@ -667,6 +798,17 @@ html body .nav_toggle-bar,
     scale: 1;
     translate: 0 0 0;
     text-shadow: none;
+  }
+
+  html body .nav [data-navigation-bg],
+  html body .nav_collapse,
+  html body .nav_collapse [data-navigation-item],
+  html body .nav_toggle-bar,
+  .nav [data-navigation-bg],
+  .nav_collapse,
+  .nav_collapse [data-navigation-item],
+  .nav_toggle-bar {
+    transition: none;
   }
 }
 
