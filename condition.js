@@ -999,6 +999,7 @@
    * Osmo Masked Text Reveal (line split)
    * https://www.osmo.supply/resource/masked-text-reveal
    * Skip Home video hero (.h1.is-home / [data-vimeo-bg-init]).
+   * Inner-hero headings play on load (after the Barba shutter), not on scroll.
    */
   const splitConfig = {
     lines: { duration: 0.8, stagger: 0.08 },
@@ -1007,7 +1008,22 @@
   };
   let maskTextSplits = [];
 
-  function destroyMaskTextScrollReveal() {
+  function isHomeHeroHeading(heading) {
+    return (
+      heading.classList.contains("is-home") ||
+      Boolean(heading.closest("[data-vimeo-bg-init]"))
+    );
+  }
+
+  function isInnerHeroHeading(heading) {
+    return Boolean(
+      heading.closest(".is-hero") ||
+        heading.closest(".hero_inner") ||
+        heading.closest(".hero_copy")
+    );
+  }
+
+  function destroyMaskTextScrollReveal(root) {
     maskTextSplits.forEach((instance) => {
       try {
         instance.revert?.();
@@ -1016,6 +1032,10 @@
       }
     });
     maskTextSplits = [];
+    const scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll("[data-split-ready]").forEach((el) => {
+      el.removeAttribute("data-split-ready");
+    });
   }
 
   function initMaskTextScrollReveal(root) {
@@ -1023,12 +1043,16 @@
     const scope = root && root.querySelectorAll ? root : document;
     const run = () => {
       scope.querySelectorAll('[data-split="heading"]').forEach((heading) => {
-        if (
-          heading.classList.contains("is-home") ||
-          heading.closest("[data-vimeo-bg-init]")
-        ) {
+        if (heading.getAttribute("data-split-ready") === "true") return;
+        if (isHomeHeroHeading(heading)) return;
+
+        heading.setAttribute("data-split-ready", "true");
+
+        if (getReducedMotion()) {
+          gsap.set(heading, { autoAlpha: 1 });
           return;
         }
+
         const type = heading.dataset.splitReveal || "lines";
         const typesToSplit =
           type === "lines"
@@ -1036,6 +1060,8 @@
             : type === "words"
               ? ["lines", "words"]
               : ["lines", "words", "chars"];
+        const playOnLoad = isInnerHeroHeading(heading);
+
         gsap.set(heading, { autoAlpha: 1 });
         const instance = SplitText.create(heading, {
           type: typesToSplit.join(", "),
@@ -1047,17 +1073,20 @@
           onSplit: function (splitInstance) {
             const targets = splitInstance[type];
             const config = splitConfig[type] || splitConfig.lines;
-            return gsap.from(targets, {
+            const tweenVars = {
               yPercent: 110,
               duration: config.duration,
               stagger: config.stagger,
               ease: "expo.out",
-              scrollTrigger: {
+            };
+            if (!playOnLoad) {
+              tweenVars.scrollTrigger = {
                 trigger: heading,
                 start: "clamp(top 80%)",
                 once: true,
-              },
-            });
+              };
+            }
+            return gsap.from(targets, tweenVars);
           },
         });
         maskTextSplits.push(instance);
@@ -1075,7 +1104,6 @@
     initAdvancedFormValidation(root);
     initAccordionCSS(root);
     initTabSystem(root);
-    initMaskTextScrollReveal(root);
   }
 
   function initOnceFunctions() {
@@ -1099,6 +1127,10 @@
     initOsmoPageEffects(nextPage);
   }
 
+  function initMaskTextAfterShutter(root) {
+    initMaskTextScrollReveal(root || nextPage);
+  }
+
   function initBeforeEnterFunctions(next) {
     nextPage = next || document;
     features.beforeEnter?.(nextPage);
@@ -1116,6 +1148,7 @@
     initParallaxImageSlider(nextPage);
     initParallaxImageGalleryThumbnails(nextPage);
     initOsmoPageEffects(nextPage);
+    initMaskTextAfterShutter(nextPage);
     if (hasLenis) updateLenis();
     if (hasScrollTrigger) refreshScrollTrigger();
   }
@@ -2291,9 +2324,10 @@
    *
    * Motion as-is (slideshow-wipe, xPercent + inner parallax, thumb clicks).
    * Jamie: no wheel / scroll control (Lenis jerk). Autoplay + grab (Observer
-   * touch/pointer onLeft/onRight) + thumbnail clicks. Peek is GSAP xPercent
-   * 100 on the next slide — same property Osmo animates. Re-inits on Barba
-   * enter; destroy() on leave.
+   * touch/pointer onLeft/onRight) + thumbnail clicks. Right peek only: next
+   * slide is preloaded at xPercent 100 and enters from the right. Outgoing
+   * clips inside the overflow-hidden track. Never park a slide on the left.
+   * Re-inits on Barba enter; destroy() on leave.
    */
 
   const PARALLAX_GALLERY_CLEANUPS = [];
@@ -2370,12 +2404,11 @@
         if (i === current) {
           gsap.set(slide, { xPercent: 0 });
           if (inner) gsap.set(inner, { xPercent: 0 });
-        } else if (isPeek) {
+        } else {
+          // Right-only: next is the visible peek; every other slide stays
+          // off-canvas right (clipped). Never xPercent -100 / left peek.
           gsap.set(slide, { xPercent: 100 });
           if (inner) gsap.set(inner, { xPercent: -50 });
-        } else {
-          gsap.set(slide, { xPercent: 0 });
-          if (inner) gsap.set(inner, { xPercent: 0 });
         }
       });
     }
@@ -2429,18 +2462,18 @@
         },
       });
 
-      tl.to(currentSlide, { xPercent: -direction * 100 }, 0);
+      // Always wipe outgoing left (clipped) and incoming from the right.
+      // Upcoming is already at xPercent 100 from parkPeek — .to() not fromTo,
+      // so it does not pop from 0 / -100.
+      tl.to(currentSlide, { xPercent: -100 }, 0);
       if (currentInner) {
-        tl.to(currentInner, { xPercent: direction * 50 }, 0);
+        tl.to(currentInner, { xPercent: 50 }, 0);
       }
-      tl.fromTo(upcomingSlide, { xPercent: direction * 100 }, { xPercent: 0 }, 0);
+      gsap.set(upcomingSlide, { xPercent: 100 });
+      if (upcomingInner) gsap.set(upcomingInner, { xPercent: -50 });
+      tl.to(upcomingSlide, { xPercent: 0 }, 0);
       if (upcomingInner) {
-        tl.fromTo(
-          upcomingInner,
-          { xPercent: -direction * 50 },
-          { xPercent: 0 },
-          0
-        );
+        tl.to(upcomingInner, { xPercent: 0 }, 0);
       }
     }
 
@@ -2919,7 +2952,7 @@
       destroyParallaxImageSlider();
       destroyParallaxImageGalleryThumbnails();
       destroyTabSystem();
-      destroyMaskTextScrollReveal();
+      destroyMaskTextScrollReveal(data.current.container);
     });
 
     barba.hooks.afterLeave(() => {
@@ -2955,7 +2988,8 @@
 
           async once(data) {
             initOnceFunctions();
-            return runPageOnceAnimation(data.next.container);
+            await runPageOnceAnimation(data.next.container);
+            initMaskTextAfterShutter(data.next.container);
           },
 
           async leave(data) {
