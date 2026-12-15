@@ -445,15 +445,19 @@
     syncNavMenuInert(nav);
   }
 
-  function initNavCondense() {
-    const nav = getNav();
+  let navCondenseBound = false;
+
+  function clearNavCondense(nav) {
+    if (hasScrollTrigger) {
+      ScrollTrigger.getById(NAV_ST_ID)?.kill();
+    }
     if (!nav) return;
+    nav.style.removeProperty("--nav-progress");
+    nav.removeAttribute("data-nav-condensed");
+    nav.removeAttribute("data-nav-st");
+  }
 
-    if (!hasScrollTrigger) return;
-
-    const existing = ScrollTrigger.getById(NAV_ST_ID);
-    if (existing) return;
-
+  function bindNavCondenseTrigger(nav) {
     nav.setAttribute("data-nav-st", "true");
 
     const applyProgress = (progress) => {
@@ -487,6 +491,28 @@
       onRefresh(self) {
         applyProgress(self.progress);
       },
+    });
+  }
+
+  function syncNavCondense() {
+    const nav = getNav();
+    if (!nav || !hasScrollTrigger) return;
+    clearNavCondense(nav);
+    if (isNavBurgerViewport()) return;
+    bindNavCondenseTrigger(nav);
+  }
+
+  function initNavCondense() {
+    const nav = getNav();
+    if (!nav) return;
+
+    if (!hasScrollTrigger) return;
+
+    syncNavCondense();
+    if (navCondenseBound) return;
+    navCondenseBound = true;
+    window.matchMedia(NAV_BURGER_MQ).addEventListener?.("change", () => {
+      syncNavCondense();
     });
   }
 

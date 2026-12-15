@@ -60,8 +60,9 @@ Persistent navbar (Webflow component **Navbar**) is a sibling of `main[data-barb
 | --- | --- | --- |
 | `--nav-condensed-max` | `1320px` | Max width of the glass bar after scroll (The Gym overlay) |
 | `--nav-gutter` | `40px` | Desktop inset at rest |
-| `--nav-gutter-mobile` | `18px` | Mobile inset |
-| `--nav-progress` | `0–1` | Driven by GSAP ScrollTrigger; do not set by hand |
+| `--nav-gutter-mobile` | `18px` | Tablet inset (content) |
+| `--nav-gutter-phone` | `8px` | Mobile nav inset (≤991) |
+| `--nav-progress` | `0–1` | Driven by GSAP ScrollTrigger on **desktop 1280+** only; do not set by hand |
 
 To tweak the 1320px condensed width: change `--nav-condensed-max` in `condition.css` `:root` (or a Designer embed). Motion is Osmo-style ScrollTrigger (`condition-nav-condense`); Barba does not re-bind it.
 
@@ -69,7 +70,7 @@ Page links (`.nav_link` — The Gym, Classes, Coaches, Memberships, Services, Ge
 
 Leeds (`.nav_location`) is a Condition Outline pill (Hairline `--hairline` stroke, Surface raised `--surface-raised` fill, 999 radius, bone type, chevron inside) — not a filled glass blob and not a CTA. Opens on **click/tap**, not hover. Closes on outside click, Escape, or choosing a city. Chevron uses the [Osmo basic nav](https://www.osmo.supply/resource/basic-navigation-bar-setup) 180° rotate (`0.4s` osmo ease). Label is Manchester on `/manchester`, Leeds on every other page. Same character stagger as `.nav_link`; no underline. List items are real `<a>`s. List stays Condition glass.
 
-**Burger under 1280px.** Desktop links stay in the glass pill at 1280+. Below that, `[data-nav-toggle]` **extends the glass pill downward** (same width, same glass) so the links are revealed as the bar gets taller — [Osmo Centered Scaling Navigation Bar](https://www.osmo.supply/resource/centered-scaling-navigation-bar) height-reveal on Condition chrome, not a scale-from-centre card on top. Logo, location toggle, and burger stay put (row 1 is `min-content`; only `.nav_collapse` animates `0fr→1fr`). Burger radius is **6px**, not a circle. `data-navigation-status`, `data-navigation-toggle`, `[data-navigation-item]` stagger `index * 0.05s`, Osmo ease `0.6s`, ESC, Lenis stop/start. Location pill stays in the header row so tap still works. Focus trap, `aria-expanded`, `inert` when closed. No extra H1.
+**Burger under 1280px.** Desktop links stay in the glass pill at 1280+. Below that, `[data-nav-toggle]` **extends the glass pill downward** (same width, same glass) so the links are revealed as the bar gets taller — [Osmo Centered Scaling Navigation Bar](https://www.osmo.supply/resource/centered-scaling-navigation-bar) height-reveal on Condition chrome, not a scale-from-centre card on top. Logo, location toggle, and burger stay put (row 1 is `min-content`; only `.nav_collapse` animates `0fr→1fr`). Burger radius is **6px**, not a circle. Scroll-condense (1320) is **desktop 1280+ only**; burger/mobile stay full width with tighter L/R padding so Leeds stays legible. `data-navigation-status`, `data-navigation-toggle`, `[data-navigation-item]` stagger `index * 0.05s`, Osmo ease `0.6s`, ESC, Lenis stop/start. Location pill stays in the header row so tap still works. Focus trap, `aria-expanded`, `inert` when closed. No extra H1.
 
 `a`, `tel:`, `mailto:`, and `sms:` inherit Condition bone/ink with no UA underline. `/classes` Events (`.events_grid`) stack to one column at **991**. Shutter fill stays `#000000`; the wrap clips and the panel is hidden after enter so mobile hairlines do not leak.
 
