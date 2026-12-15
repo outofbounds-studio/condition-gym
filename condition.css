@@ -629,6 +629,8 @@ html body .nav_actions,
   flex: 0 0 auto;
 }
 
+html body a.nav_toggle,
+html body .nav .nav_toggle,
 html body .nav_toggle,
 .nav_toggle {
   display: none;
@@ -641,7 +643,7 @@ html body .nav_toggle,
   margin: 0;
   padding: 0;
   border: 1px solid rgba(244, 242, 238, 0.2);
-  border-radius: 12px;
+  border-radius: 6px;
   background: transparent;
   cursor: pointer;
 }
@@ -709,6 +711,8 @@ html[data-nav-lock="true"] {
     align-self: center;
   }
 
+  html body a.nav_toggle,
+  html body .nav .nav_toggle,
   html body .nav_toggle,
   .nav_toggle {
     display: inline-flex;
@@ -716,6 +720,7 @@ html[data-nav-lock="true"] {
     grid-row: 1;
     z-index: 2;
     align-self: center;
+    border-radius: 6px;
   }
 
   html body .nav [data-navigation-bg],
