@@ -1824,6 +1824,62 @@ html body .types_thumb_img,
   visibility: visible;
 }
 
+/* Getting Here email/phone: GitHub `a { color: inherit }` is ink. Force bone. */
+html body a.form_title,
+html body a.form_title:visited,
+html body a.form_title:active,
+html body a.form_title[href^="tel:"],
+html body a.form_title[href^="mailto:"],
+html body a.form_title[href^="sms:"] {
+  color: var(--color-bone, #f4f2ee);
+  -webkit-text-fill-color: var(--color-bone, #f4f2ee);
+  text-decoration: none;
+}
+
+/* Getting Here mobile: plate grows with the address card; tabs don’t overlay footer.
+   Stack is tab titles, then copy/CTA, then image. Desktop stays tabs | photo | copy. */
+@media screen and (max-width: 991px) {
+  .map_plate {
+    height: auto;
+    min-height: 560px;
+    padding: 80px 18px 24px;
+    overflow: hidden;
+  }
+
+  .map_img {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .address_card {
+    position: relative;
+    top: auto;
+    right: auto;
+    left: auto;
+    z-index: 1;
+    width: 100%;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .travel_visuals {
+    min-height: 0;
+  }
+
+  .travel_visual.active {
+    position: relative;
+    inset: auto;
+  }
+
+  .travel_copy {
+    order: -1;
+  }
+}
+
 /* Osmo Masked Text Reveal — hide until JS sets autoAlpha */
 [data-split="heading"] {
   visibility: hidden;
