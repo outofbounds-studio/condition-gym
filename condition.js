@@ -2999,6 +2999,19 @@
     });
   }
 
+  function hideShutterPanel() {
+    const { transitionPanel } = getTransitionElements();
+    if (!transitionPanel) return;
+    const allShutters = transitionPanel.querySelectorAll("[data-transition-shutter]");
+    gsap.set(transitionPanel, { opacity: 0, pointerEvents: "none" });
+    if (allShutters.length) {
+      gsap.set(allShutters, {
+        clipPath: "polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)",
+        yPercent: -100,
+      });
+    }
+  }
+
   function runPageOnceAnimation(next) {
     const { transitionPanel } = getTransitionElements();
     if (!transitionPanel) {
@@ -3068,6 +3081,7 @@
 
     tl.add("pageReady");
     tl.call(() => resetPage(next), null, "pageReady");
+    tl.call(hideShutterPanel);
 
     return timelineToPromise(tl);
   }
@@ -3208,6 +3222,7 @@
 
     tl.add("pageReady");
     tl.call(() => resetPage(next), null, "pageReady");
+    tl.call(hideShutterPanel);
 
     return new Promise((resolve) => {
       tl.call(resolve, null, "pageReady");
