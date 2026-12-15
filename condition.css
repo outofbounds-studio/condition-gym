@@ -170,7 +170,7 @@ html body .vimeo-bg__iframe,
 :root {
   --nav-gutter: 40px;
   --nav-gutter-mobile: 18px;
-  --nav-gutter-phone: 8px;
+  --nav-gutter-phone: 12px;
   --nav-condensed-max: 1320px;
   --nav-inset-top: 10px;
   --nav-glass: rgba(11, 12, 12, 0.55);
@@ -704,7 +704,7 @@ html[data-nav-lock="true"] {
     row-gap: 0;
     width: 100%;
     max-width: 100%;
-    padding: 16px 12px;
+    padding: 16px 16px;
     overflow: visible;
     transition: none;
   }
@@ -715,6 +715,19 @@ html[data-nav-lock="true"] {
     grid-row: 1;
     z-index: 2;
     align-self: center;
+    gap: 16px;
+  }
+
+  html body .nav_location-btn,
+  .nav_location-btn {
+    gap: 4px;
+    padding: 4px 8px;
+    font-size: 9px;
+  }
+
+  html body .nav_location-label,
+  .nav_location-label {
+    font-size: 9px;
   }
 
   html body a.nav_toggle,
@@ -804,7 +817,7 @@ html[data-nav-lock="true"] {
 
   .nav[data-navigation-status="active"] .nav_collapse [data-navigation-slot],
   .nav[data-nav-open="true"] .nav_collapse [data-navigation-slot] {
-    padding: 16px 0 4px;
+    padding: 20px 4px 12px;
   }
 
   html body .nav_collapse [data-navigation-item],
@@ -866,12 +879,12 @@ html[data-nav-lock="true"] {
   .nav_bar {
     width: 100%;
     max-width: 100%;
-    padding: 12px 10px;
+    padding: 14px 16px;
   }
 
   html body .nav_brand,
   .nav_brand {
-    gap: 12px;
+    gap: 16px;
   }
 
   html body .events_grid,
@@ -888,12 +901,12 @@ html[data-nav-lock="true"] {
 
   html body .nav_bar,
   .nav_bar {
-    padding: 12px 8px;
+    padding: 14px 14px;
   }
 
   html body .nav_brand,
   .nav_brand {
-    gap: 8px;
+    gap: 16px;
   }
 }
 
