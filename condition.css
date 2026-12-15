@@ -887,6 +887,13 @@ html[data-nav-lock="true"] {
     gap: 16px;
   }
 
+  html body .nav_wordmark-img,
+  .nav_wordmark-img {
+    width: 160px;
+    height: 21px;
+    max-width: 160px;
+  }
+
   html body .events_grid,
   .events_grid {
     grid-template-columns: 1fr;
