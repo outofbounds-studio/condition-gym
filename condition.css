@@ -1438,9 +1438,12 @@ html body .parallax-slider__item-visual,
     padding-right: 0.5em;
   }
 
+  /* Osmo resource uses 45vw (~2 tiles). Jamie: 1.5 on mobile — one full +
+     half peek. Item padding is 0.5em each side, so 1.5 tiles include 1.5em
+     of gutter. Desktop stays 32em above this query. */
   html body .parallax-slider__item-inner,
   .parallax-slider__item-inner {
-    width: 45vw;
+    width: calc((100vw - 1.5em) / 1.5);
   }
 }
 
