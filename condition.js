@@ -681,6 +681,15 @@
       if (active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
+    syncFooterLocation(container);
+  }
+
+  function syncFooterLocation(container) {
+    const manchester = isManchesterPage(container);
+    document.documentElement.setAttribute(
+      "data-site-location",
+      manchester ? "manchester" : "leeds"
+    );
   }
 
   function splitNavChars(el, offsetIncrement) {
