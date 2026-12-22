@@ -8,7 +8,7 @@
   // Osmo Barba boilerplate fade (not shutter). Leave 0.4s, enter at 0.6s
   // with default 0.6s / ease "osmo". Do not slow past those.
   const FADE_LEAVE_DURATION = 0.4;
-  const FADE_ENTER_AT = 0.6;
+  const FADE_ENTER_AT = 0.4;
   const SCROLL_OFFSET = 200;
   const NAV_ST_ID = "condition-nav-condense";
   const NAV_CONDENSE_START = 48;
@@ -67,6 +67,39 @@
         el.style.setProperty("pointer-events", "none", "important");
         el.style.setProperty("z-index", "-1", "important");
       });
+  }
+
+  /**
+   * Footer sits outside the Barba container (like nav). Nav stays visible.
+   * Footer must not jump to the top while the outgoing main is gone and
+   * the incoming main is still autoAlpha 0 / position:fixed.
+   */
+  function persistentFooterNodes() {
+    return document.querySelectorAll(
+      "body > footer, body > .footer, body > [data-footer]"
+    );
+  }
+
+  function holdPersistentFooter() {
+    persistentFooterNodes().forEach((el) => {
+      el.setAttribute("data-fade-hold", "");
+      gsap.set(el, { autoAlpha: 0 });
+    });
+  }
+
+  function releasePersistentFooter() {
+    persistentFooterNodes().forEach((el) => {
+      gsap.set(el, { clearProps: "opacity,visibility" });
+      el.removeAttribute("data-fade-hold");
+    });
+  }
+
+  function parkIncomingInFlow(next) {
+    if (!next) return;
+    gsap.set(next, {
+      clearProps: "position,top,left,right",
+      autoAlpha: 0,
+    });
   }
 
   function resetPage(container) {
@@ -3005,10 +3038,12 @@
   function runPageLeaveAnimation(current, next) {
     const tl = gsap.timeline({
       onComplete: () => {
+        parkIncomingInFlow(next);
         current.remove();
       },
     });
 
+    holdPersistentFooter();
     if (next) tl.set(next, { autoAlpha: 0 }, 0);
 
     if (getReducedMotion()) {
@@ -3028,10 +3063,16 @@
     const tl = gsap.timeline();
 
     if (getReducedMotion()) {
-      tl.call(() => resetScrollWhileHidden(next));
+      tl.call(() => {
+        parkIncomingInFlow(next);
+        resetScrollWhileHidden(next);
+      });
       tl.set(next, { autoAlpha: 1 });
       tl.add("pageReady");
-      tl.call(() => resetPage(next), null, "pageReady");
+      tl.call(() => {
+        resetPage(next);
+        releasePersistentFooter();
+      }, null, "pageReady");
       return new Promise((resolve) => {
         tl.call(resolve, null, "pageReady");
       });
@@ -3041,6 +3082,7 @@
 
     tl.call(
       () => {
+        parkIncomingInFlow(next);
         resetScrollWhileHidden(next);
         closeNavLocation();
       },
@@ -3060,7 +3102,10 @@
     );
 
     tl.add("pageReady");
-    tl.call(() => resetPage(next), null, "pageReady");
+    tl.call(() => {
+      resetPage(next);
+      releasePersistentFooter();
+    }, null, "pageReady");
 
     return new Promise((resolve) => {
       tl.call(resolve, null, "pageReady");
@@ -3134,6 +3179,7 @@
 
     barba.hooks.afterEnter((data) => {
       resetPage(data.next.container);
+      releasePersistentFooter();
       initAfterEnterFunctions(data.next.container);
 
       if (hasLenis) {
