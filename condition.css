@@ -1,45 +1,30 @@
+/* Osmo shutter overlay is retired. Designer still has `.transition`
+   markup outside main — hide it so leftover DOM never covers the page.
+   Fade is on `main[data-barba=container]` only; nav stays. */
 html body .transition,
 html body [data-transition-wrap],
-.transition,
-[data-transition-wrap] {
-  position: fixed !important;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  overflow: hidden;
-  isolation: isolate;
-  background: transparent;
-  transform: translateZ(0);
-}
-
 html body .transition__panel,
 html body [data-transition-panel],
-.transition__panel,
-[data-transition-panel] {
-  position: absolute;
-  inset: -2px;
-  width: auto;
-  height: auto;
-  opacity: 0;
-  display: flex;
-  flex-flow: column;
-  overflow: hidden;
-}
-
 html body .transition__shutter,
 html body [data-transition-shutter],
+.transition,
+[data-transition-wrap],
+.transition__panel,
+[data-transition-panel],
 .transition__shutter,
 [data-transition-shutter] {
-  /* True black — darker than body ink `#0b0c0c`. Not teal, not bone. */
-  background-color: #000000;
-  box-shadow: 0 0 0 2px #000000;
-  width: 100%;
-  height: 100%;
-  flex: 1;
-  min-height: 0;
-  margin-top: -1px;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  background: none !important;
+  box-shadow: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  inset: auto !important;
+  z-index: -1 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
 }
 
 /* ------------------------- Browser Font Smoothing by Osmo [https://osmo.supply/] ----- */
@@ -775,7 +760,7 @@ html body .nav [data-navigation-bg],
 }
 
 /* Lock page scroll while the overlay is open (Lenis stop is not enough:
-   html.lenis.lenis-stopped forces overflow-y auto for the shutter race). */
+   html.lenis.lenis-stopped forces overflow-y auto). */
 html[data-nav-lock="true"] {
   overflow: hidden !important;
 }

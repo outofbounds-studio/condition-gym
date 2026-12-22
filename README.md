@@ -1,6 +1,6 @@
 # condition-gym
 
-Hosted assets for the Condition Gym Webflow site (Barba + Lenis + Osmo shutter transition).
+Hosted assets for the Condition Gym Webflow site (Barba + Lenis + Osmo container fade).
 
 ## Webflow
 
@@ -32,17 +32,11 @@ Smooth scroll uses [Osmo Lenis Smooth Scroll Setup](https://www.osmo.supply/reso
 
 ### Body markup
 
-`data-barba="wrapper"` on `body`. Persistent nav lives outside `main`. Shutter transition sits outside `main`, before the swapping container:
+`data-barba="wrapper"` on `body`. Persistent nav lives outside `main` (sibling of the Barba container). Page changes fade **only** `main[data-barba=container]`: outgoing content fades out, then incoming fades in. Nav (and footer) stay on screen. Nav links keep `data-barba-update`.
 
 ```html
 <body data-barba="wrapper">
   <!-- nav (persistent) -->
-
-  <div data-transition-wrap class="transition">
-    <div data-transition-panel class="transition__panel">
-      <div data-transition-shutter class="transition__shutter"></div>
-    </div>
-  </div>
 
   <main data-barba="container" data-barba-namespace="home">
     <!-- page content -->
@@ -50,9 +44,11 @@ Smooth scroll uses [Osmo Lenis Smooth Scroll Setup](https://www.osmo.supply/reso
 </body>
 ```
 
-Do not rename `data-transition-*` or `data-barba-*` attributes.
+Do not rename `data-barba-*` attributes.
 
-The shutter is [Osmo Shutter Page Transition](https://www.osmo.supply/resource/shutter-page-transition) as-is. Fill is **true black `#000000`**, not Body ink `#0b0c0c`, not teal, not bone. Incoming pages always start at the top, but **scroll is not reset until the shutters have covered the outgoing page** (`startEnter`). Do not `window.scrollTo` / `lenis.scrollTo` at enter t=0 — that snaps the old page into view. Lenis is stopped for the transition; the incoming container is `position: fixed; top: 0` until `pageReady`.
+The fade is the [Osmo Barba boilerplate](https://www.osmo.supply/resource/shutter-page-transition) default (leave `0.4s`, enter at `0.6s`, duration `0.6s`, ease `osmo` `0.625, 0.05, 0, 1`). Do not slow past those. Incoming pages always start at the top, but **scroll is not reset until the outgoing container has faded out** (`startEnter`). Do not `window.scrollTo` / `lenis.scrollTo` at leave t=0 — that snaps the old page into view. Lenis is stopped for the transition; the incoming container is `position: fixed; top: 0; autoAlpha: 0` until `startEnter`. First load (`once`) does not fade — that would hide content and flash.
+
+Designer may still have leftover `.transition` / `[data-transition-wrap]` shutter markup outside `main`. GitHub CSS/JS hide and empty it so it cannot cover the page. Removing that wrap in Designer is optional (Publish); a hard-refresh of CSS/JS is enough for the fade.
 
 Persistent navbar (Webflow component **Navbar**) is a sibling of `main[data-barba=container]`, outside the Barba container. Links use `data-barba-update`. Condensed width is a CSS custom property:
 
@@ -74,7 +70,7 @@ Leeds (`.nav_location`) is a Condition Outline pill (Hairline `--hairline` strok
 
 **Burger under 1280px.** Desktop links stay in the glass pill at 1280+. Below that, `[data-nav-toggle]` **extends the glass pill downward** (same width, same glass) so the links are revealed as the bar gets taller — [Osmo Centered Scaling Navigation Bar](https://www.osmo.supply/resource/centered-scaling-navigation-bar) height-reveal on Condition chrome, not a scale-from-centre card on top. Logo, location toggle, and burger stay put (row 1 is `min-content`; only `.nav_collapse` animates `0fr→1fr`). Burger radius is **6px**, not a circle. Scroll-condense (1320) is **desktop 1280+ only**; burger/mobile stay full width. Location toggle is **9px** with more gap from the wordmark. Mobile wordmark is **21px** tall (desktop 22px). `data-navigation-status`, `data-navigation-toggle`, `[data-navigation-item]` stagger `index * 0.05s`, Osmo ease `0.6s`, ESC, Lenis stop/start. Location pill stays in the header row so tap still works. Focus trap, `aria-expanded`, `inert` when closed. No extra H1.
 
-`a`, `tel:`, `mailto:`, and `sms:` inherit Condition bone/ink with no UA underline. `/classes` Events (`.events_grid`) stack to one column at **991**. Shutter fill stays `#000000`; the wrap clips and the panel is hidden after enter so mobile hairlines do not leak.
+`a`, `tel:`, `mailto:`, and `sms:` inherit Condition bone/ink with no UA underline. `/classes` Events (`.events_grid`) stack to one column at **991**. Leftover shutter markup is `display: none` so it cannot leak a black cover.
 
 CTA buttons (`button is-teal`, `button is-outline`, `button is-outline is-on-ink`) use [Osmo Button 038](https://www.osmo.supply/button-pack/button-038) motion (bg scale + character stagger) with Condition Teal/Outline chrome. The host border is zeroed once 038 is bound so the hairline does not sit still: Teal fill lives on `[data-button-038-bg]` and covers the Outline hairline as it scales; Outline stroke is Base `--outline` on that same bg so it scales with the fill. JS binds them (`data-button-038`); no Designer structure required. Re-inits on Barba enter without double-binding the persistent nav CTAs.
 
@@ -86,7 +82,7 @@ Home **reviews** reuse the same line-reveal with five slides (`data-autoplay="tr
 
 Sitewide **Elements Reveal on Scroll** uses [Osmo Elements Reveal on Scroll](https://www.osmo.supply/resource/elements-reveal-on-scroll) as-is. Put `data-reveal-group` on each section group in Designer (not a GitHub clone). Defaults: `2em`, stagger `100` ms, start `top 80%`, once. Home **hero video is skipped** (`[data-vimeo-bg-init]`) — other `.is-hero` sections (Classes centred type) still reveal. Home **The room** plus coach, sessions, memberships, reviews, and CTA carry the attr. Nested columns/grids use `data-reveal-group-nested`. `condition.js` re-inits on Barba enter and respects `prefers-reduced-motion`. Do not paste the Osmo clone into Webflow.
 
-Sitewide **inner-hero headings** use [Osmo Masked Text Reveal](https://www.osmo.supply/resource/masked-text-reveal) (`[data-split=heading]`). Inner heroes (Gym, Classes, Coaches, Memberships, Services, Getting Here, Manchester) play **on load**, as soon as the Barba shutter finishes — first load (`once` after `pageReady`) and Barba `afterEnter`. They do **not** wait for scroll. Home hero (`.h1.is-home` / `[data-vimeo-bg-init]`) is skipped. Other `data-split` headings still use ScrollTrigger `clamp(top 80%)`. CSS hides `[data-split=heading]` until JS (`autoAlpha`). Line masks use [Osmo Solve Cut-off Letters](https://www.osmo.supply/resource/solve-cut-off-letters-split-text) (`.line-mask` `padding-bottom: 0.1em` / `margin-bottom: -0.1em`) so descenders are not clipped. Nested `span.hero_lead` inside the H1 splits as its own line. Reduced motion shows the heading with no split. Do not paste the Osmo clones into Webflow.
+Sitewide **inner-hero headings** use [Osmo Masked Text Reveal](https://www.osmo.supply/resource/masked-text-reveal) (`[data-split=heading]`). Inner heroes (Gym, Classes, Coaches, Memberships, Services, Getting Here, Manchester) play **on load**, as soon as the Barba fade finishes — first load (`once` after `pageReady`) and Barba `afterEnter`. They do **not** wait for scroll. Home hero (`.h1.is-home` / `[data-vimeo-bg-init]`) is skipped. Other `data-split` headings still use ScrollTrigger `clamp(top 80%)`. CSS hides `[data-split=heading]` until JS (`autoAlpha`). Line masks use [Osmo Solve Cut-off Letters](https://www.osmo.supply/resource/solve-cut-off-letters-split-text) (`.line-mask` `padding-bottom: 0.1em` / `margin-bottom: -0.1em`) so descenders are not clipped. Nested `span.hero_lead` inside the H1 splits as its own line. Reduced motion shows the heading with no split. Do not paste the Osmo clones into Webflow.
 
 The Gym **Zone by zone** mixes [Osmo Stacking Cards 3D (CSS)](https://www.osmo.supply/resource/stacking-cards-3d-css) and [Osmo Scroll Ruler](https://www.osmo.supply/resource/scroll-ruler) as-is. Stack motion is CSS (`view-timeline`, sticky, `card-stack-away`). Fill mode is `both` (Osmo demo uses `forwards`) so the named timeline seeks backwards when scrolling up. The ruler is index chrome on that stack (`[data-scroll-ruler-init][data-scroll-ruler-parts="[data-scroll-ruler-name]"]`); parts are queried inside the section so the gallery (Smooothy) never shares this motion. Stops use each card's layout top (not sticky visual Y) so **Treatment** is the last label (Figma). The playhead follows the pin line (`--stack-top`) so the current tick sits on a fully on-screen card; label/tick clicks jump to that same pin, up as well as down. `condition.js` inits the ruler on Barba enter and tears it down on leave. Label clicks `preventDefault` because Designer stores the Osmo blueprint as a Link (`href="#"`), not a `<button>`. Condition chrome (ink/bone/teal, 22px cards, Archivo + DM Mono) lives in Designer. Do not paste the Osmo clones into Webflow.
 

@@ -1,19 +1,14 @@
 /**
- * Condition Gym — Osmo Barba boilerplate + shutter page transition
+ * Condition Gym — Osmo Barba boilerplate + container fade transition
  */
 
 (function () {
   "use strict";
 
-  const SHUTTER_AMOUNT = {
-    desktop: 10,
-    tablet: 10,
-    mobileLandscape: 10,
-    mobile: 10,
-  };
-
-  const TRANSITION_DURATION = 0.5;
-  const SHUTTER_STAGGER_AMOUNT = 0.3;
+  // Osmo Barba boilerplate fade (not shutter). Leave 0.4s, enter at 0.6s
+  // with default 0.6s / ease "osmo". Do not slow past those.
+  const FADE_LEAVE_DURATION = 0.4;
+  const FADE_ENTER_AT = 0.6;
   const SCROLL_OFFSET = 200;
   const NAV_ST_ID = "condition-nav-condense";
   const NAV_CONDENSE_START = 48;
@@ -55,56 +50,23 @@
     initContentRevealScroll(container);
   });
 
-  function getTransitionElements() {
-    const transitionWrap = document.querySelector("[data-transition-wrap]");
-    if (!transitionWrap) return {};
-
-    const transitionPanel =
-      transitionWrap.querySelector("[data-transition-panel]") ?? transitionWrap;
-
-    return {
-      transitionWrap,
-      transitionPanel,
-    };
-  }
-
-  function createShutter() {
-    const el = document.createElement("div");
-    el.setAttribute("data-transition-shutter", "");
-    el.className = "transition__shutter";
-    return el;
-  }
-
-  function generateShutters(panel) {
-    if (!panel) return;
-
-    const width = window.innerWidth;
-    const isLandscape = window.innerWidth > window.innerHeight;
-    let shutterAmount = SHUTTER_AMOUNT.desktop;
-
-    if (width <= 479) {
-      shutterAmount = SHUTTER_AMOUNT.mobile;
-    } else if (width <= 767) {
-      shutterAmount = isLandscape
-        ? SHUTTER_AMOUNT.mobileLandscape
-        : SHUTTER_AMOUNT.mobile;
-    } else if (width <= 991) {
-      shutterAmount = SHUTTER_AMOUNT.tablet;
-    }
-
-    const shutters = panel.querySelectorAll("[data-transition-shutter]");
-    if (shutters.length === shutterAmount) return;
-
-    const template = shutters[0] || createShutter();
-    const frag = document.createDocumentFragment();
-
-    for (let i = 0; i < shutterAmount; i++) {
-      frag.appendChild(
-        i === 0 && shutters.length === 0 ? template : template.cloneNode(true)
-      );
-    }
-
-    panel.replaceChildren(frag);
+  /**
+   * Designer still has Osmo shutter markup outside main. Hide and empty it
+   * so leftover DOM cannot cover the page. Fade is on the Barba container.
+   */
+  function disableShutterOverlay() {
+    document
+      .querySelectorAll("[data-transition-wrap], .transition")
+      .forEach((el) => {
+        el.setAttribute("hidden", "");
+        el.setAttribute("aria-hidden", "true");
+        el.replaceChildren();
+        el.style.setProperty("display", "none", "important");
+        el.style.setProperty("visibility", "hidden", "important");
+        el.style.setProperty("opacity", "0", "important");
+        el.style.setProperty("pointer-events", "none", "important");
+        el.style.setProperty("z-index", "-1", "important");
+      });
   }
 
   function resetPage(container) {
@@ -129,11 +91,10 @@
 
   /**
    * Jump window/Lenis to 0 without a visible tween. Call only while the
-   * shutter covers the outgoing page (or the next container is still hidden /
-   * position:fixed). Never run this at enter t=0 — that snaps the outgoing
-   * page into view before the cover.
+   * outgoing page has faded out and the next container is still hidden.
+   * Never run this at leave t=0 — that snaps the outgoing page to the top.
    */
-  function resetScrollUnderShutter(container) {
+  function resetScrollWhileHidden(container) {
     stopLenis();
 
     const html = document.documentElement;
@@ -1293,7 +1254,7 @@
    * Osmo Masked Text Reveal (line split)
    * https://www.osmo.supply/resource/masked-text-reveal
    * Skip Home video hero (.h1.is-home / [data-vimeo-bg-init]).
-   * Inner-hero headings play on load (after the Barba shutter), not on scroll.
+   * Inner-hero headings play on load (after the Barba fade), not on scroll.
    * Line masks use Osmo Solve Cut-off Letters (.line-mask in condition.css).
    */
   const splitConfig = {
@@ -1424,7 +1385,7 @@
     initOsmoPageEffects(nextPage);
   }
 
-  function initMaskTextAfterShutter(root) {
+  function initMaskTextAfterTransition(root) {
     initMaskTextScrollReveal(root || nextPage);
   }
 
@@ -1447,7 +1408,7 @@
     initParallaxImageSlider(nextPage);
     initParallaxImageGalleryThumbnails(nextPage);
     initOsmoPageEffects(nextPage);
-    initMaskTextAfterShutter(nextPage);
+    initMaskTextAfterTransition(nextPage);
     if (hasLenis) updateLenis();
     if (hasScrollTrigger) refreshScrollTrigger();
   }
@@ -3024,7 +2985,8 @@
   }
 
   /**
-   * PAGE TRANSITIONS — shutter
+   * PAGE TRANSITIONS — Osmo Barba fade (container only, nav persists)
+   * https://www.osmo.supply/resource/shutter-page-transition boilerplate fade
    */
 
   function timelineToPromise(tl) {
@@ -3034,182 +2996,39 @@
     });
   }
 
-  function hideShutterPanel() {
-    const { transitionPanel } = getTransitionElements();
-    if (!transitionPanel) return;
-    const allShutters = transitionPanel.querySelectorAll("[data-transition-shutter]");
-    gsap.set(transitionPanel, { opacity: 0, pointerEvents: "none" });
-    if (allShutters.length) {
-      gsap.set(allShutters, {
-        clipPath: "polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)",
-        yPercent: -100,
-      });
-    }
-  }
-
   function runPageOnceAnimation(next) {
-    const { transitionPanel } = getTransitionElements();
-    if (!transitionPanel) {
-      const tl = gsap.timeline();
-      tl.call(() => resetPage(next));
-      return timelineToPromise(tl);
-    }
-
-    generateShutters(transitionPanel);
-    const allShutters = transitionPanel.querySelectorAll("[data-transition-shutter]");
-    const totalCoverDuration = TRANSITION_DURATION + SHUTTER_STAGGER_AMOUNT;
     const tl = gsap.timeline();
-
-    if (getReducedMotion()) {
-      tl.call(() => resetPage(next));
-      return timelineToPromise(tl);
-    }
-
-    tl.set(
-      transitionPanel,
-      {
-        opacity: 1,
-        pointerEvents: "none",
-      },
-      0
-    );
-
-    tl.set(
-      allShutters,
-      {
-        scaleY: 1.02,
-        yPercent: 0,
-        clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-      },
-      0
-    );
-
-    tl.set(next, { autoAlpha: 0 }, 0);
-
-    tl.set(next, { autoAlpha: 1 }, 0.01);
-
-    tl.to(
-      allShutters,
-      {
-        duration: TRANSITION_DURATION * 1.5,
-        ease: "expo.out",
-        clipPath: "polygon(0% 0%, 100% 0%, 100% -2%, 0% -2%)",
-        yPercent: -50,
-        stagger: {
-          amount: SHUTTER_STAGGER_AMOUNT,
-          from: "end",
-        },
-        overwrite: "auto",
-      },
-      0
-    );
-
-    tl.from(
-      next,
-      {
-        ease: "expo.out",
-        y: "20vh",
-        duration: totalCoverDuration,
-      },
-      0
-    );
-
-    tl.add("pageReady");
-    tl.call(() => resetPage(next), null, "pageReady");
-    tl.call(hideShutterPanel);
-
+    tl.call(() => resetPage(next), null, 0);
     return timelineToPromise(tl);
   }
 
   function runPageLeaveAnimation(current, next) {
-    const { transitionPanel } = getTransitionElements();
     const tl = gsap.timeline({
       onComplete: () => {
         current.remove();
       },
     });
 
-    if (!transitionPanel) {
-      tl.set(current, { autoAlpha: 0 });
-      return tl;
-    }
-
-    generateShutters(transitionPanel);
-    const allShutters = transitionPanel.querySelectorAll("[data-transition-shutter]");
+    if (next) tl.set(next, { autoAlpha: 0 }, 0);
 
     if (getReducedMotion()) {
       return tl.set(current, { autoAlpha: 0 });
     }
 
-    tl.set(
-      transitionPanel,
-      {
-        opacity: 1,
-        pointerEvents: "none",
-      },
-      0
-    );
-
-    tl.set(
-      allShutters,
-      {
-        scaleY: 1.02,
-        yPercent: 50,
-        clipPath: "polygon(0% 100%, 100% 100%, 100% 100%, 0% 100%)",
-      },
-      0
-    );
-
-    tl.set(next, { autoAlpha: 0 }, 0);
-
-    tl.to(
-      allShutters,
-      {
-        duration: TRANSITION_DURATION,
-        ease: "power3.in",
-        yPercent: 0,
-        clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-        stagger: {
-          amount: SHUTTER_STAGGER_AMOUNT,
-          from: "end",
-        },
-      },
-      0
-    );
-
-    tl.fromTo(
-      current,
-      { y: "0vh" },
-      {
-        y: "-15vh",
-        ease: "power3.in",
-        duration: TRANSITION_DURATION * 1.5,
-      },
-      0
-    );
+    tl.to(current, {
+      autoAlpha: 0,
+      duration: FADE_LEAVE_DURATION,
+      ease: "osmo",
+    });
 
     return tl;
   }
 
   function runPageEnterAnimation(next) {
-    const { transitionPanel } = getTransitionElements();
     const tl = gsap.timeline();
-    const totalCoverDuration = TRANSITION_DURATION + SHUTTER_STAGGER_AMOUNT;
-
-    if (!transitionPanel) {
-      tl.call(() => resetScrollUnderShutter(next));
-      tl.set(next, { autoAlpha: 1 });
-      tl.add("pageReady");
-      tl.call(() => resetPage(next), null, "pageReady");
-      return new Promise((resolve) => {
-        tl.call(resolve, null, "pageReady");
-      });
-    }
-
-    const allShutters = transitionPanel.querySelectorAll("[data-transition-shutter]");
 
     if (getReducedMotion()) {
-      tl.call(() => resetScrollUnderShutter(next));
+      tl.call(() => resetScrollWhileHidden(next));
       tl.set(next, { autoAlpha: 1 });
       tl.add("pageReady");
       tl.call(() => resetPage(next), null, "pageReady");
@@ -3218,46 +3037,30 @@
       });
     }
 
-    tl.add("startEnter", totalCoverDuration);
+    tl.add("startEnter", FADE_ENTER_AT);
 
-    // Osmo waits until the leave cover has finished, then reveals next.
-    // Reset scroll here — shutter is closed, next still hidden — so the
-    // outgoing page never jumps to top in view.
-    tl.call(() => {
-      resetScrollUnderShutter(next);
-      closeNavLocation();
-    }, null, "startEnter");
-    tl.set(next, { autoAlpha: 1 }, "startEnter");
-
-    tl.to(
-      allShutters,
-      {
-        duration: TRANSITION_DURATION * 1.5,
-        ease: "expo.out",
-        clipPath: "polygon(0% 0%, 100% 0%, 100% -2%, 0% -2%)",
-        yPercent: -50,
-        stagger: {
-          amount: SHUTTER_STAGGER_AMOUNT,
-          from: "end",
-        },
-        overwrite: "auto",
+    tl.call(
+      () => {
+        resetScrollWhileHidden(next);
+        closeNavLocation();
       },
+      null,
       "startEnter"
     );
 
-    tl.from(
+    tl.fromTo(
       next,
+      { autoAlpha: 0 },
       {
-        ease: "expo.out",
-        y: "20vh",
-        duration: totalCoverDuration,
+        autoAlpha: 1,
+        duration: 0.6,
+        ease: "osmo",
       },
       "startEnter"
     );
 
     tl.add("pageReady");
     tl.call(() => resetPage(next), null, "pageReady");
-    tl.call(hideShutterPanel);
 
     return new Promise((resolve) => {
       tl.call(resolve, null, "pageReady");
@@ -3299,6 +3102,7 @@
           top: 0,
           left: 0,
           right: 0,
+          autoAlpha: 0,
         });
         stopLenis();
       }
@@ -3354,7 +3158,7 @@
           async once(data) {
             initOnceFunctions();
             await runPageOnceAnimation(data.next.container);
-            initMaskTextAfterShutter(data.next.container);
+            initMaskTextAfterTransition(data.next.container);
           },
 
           async leave(data) {
@@ -3402,6 +3206,7 @@
       history.scrollRestoration = "manual";
     }
 
+    disableShutterOverlay();
     initGSAP();
     initBarba();
 
