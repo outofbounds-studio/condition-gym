@@ -27,6 +27,14 @@ html body [data-transition-shutter],
   margin: 0 !important;
 }
 
+/* Footer is outside the Barba container. Hide it only while the
+   incoming main is still out of flow so it cannot jump to the top. */
+[data-fade-hold] {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* ------------------------- Browser Font Smoothing by Osmo [https://osmo.supply/] ----- */
 html,
 body {
