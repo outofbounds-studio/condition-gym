@@ -714,6 +714,43 @@ html[data-site-location="leeds"] body .footer_copy[data-footer-location="manches
   display: none;
 }
 
+/* X6: Manchester menu in the persistent Navbar. Default Leeds; JS sets html[data-site-location]. */
+html body [data-nav] [data-nav-menu="manchester"] {
+  display: none;
+}
+
+body:has(main[data-barba-namespace="manchester"]) [data-nav] [data-nav-menu="leeds"] {
+  display: none;
+}
+
+body:has(main[data-barba-namespace="manchester"]) [data-nav] [data-nav-menu="manchester"] {
+  display: flex;
+}
+
+html[data-site-location="manchester"] body [data-nav] [data-nav-menu="leeds"] {
+  display: none !important;
+}
+
+html[data-site-location="manchester"] body [data-nav] [data-nav-menu="manchester"] {
+  display: flex !important;
+}
+
+html[data-site-location="leeds"] body [data-nav] [data-nav-menu="manchester"] {
+  display: none !important;
+}
+
+html[data-site-location="leeds"] body [data-nav] [data-nav-menu="leeds"] {
+  display: flex !important;
+}
+
+html body #overview,
+html body #membership,
+html body #classes,
+html body #find-us,
+html body #talk-to-us {
+  scroll-margin-top: 96px;
+}
+
 html body .nav_actions,
 .nav_actions {
   display: flex;

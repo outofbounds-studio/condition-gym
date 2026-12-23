@@ -414,13 +414,7 @@
       nav.setAttribute("data-navigation-status", "not-active");
     }
 
-    const items = nav.querySelectorAll(
-      ".nav_collapse .nav_link, .nav_collapse .nav_actions .button"
-    );
-    items.forEach((item, index) => {
-      item.setAttribute("data-navigation-item", "");
-      item.style.transitionDelay = `${index * 0.05}s`;
-    });
+    bindVisibleNavItems(nav);
 
     if (!nav.querySelector("[data-navigation-bg]")) {
       const bg = document.createElement("div");
@@ -664,6 +658,157 @@
     });
   }
 
+  const MANCHESTER_NAV_LINKS = [
+    { href: "/manchester#overview", label: "Overview" },
+    { href: "/manchester#membership", label: "Membership" },
+    { href: "/manchester#classes", label: "Classes" },
+    { href: "/manchester#find-us", label: "Find us" },
+  ];
+
+  function currentNavLocation(container) {
+    return isManchesterPage(container) ? "manchester" : "leeds";
+  }
+
+  function bindVisibleNavItems(nav) {
+    if (!nav) return;
+    const location =
+      document.documentElement.getAttribute("data-site-location") || "leeds";
+    const all = nav.querySelectorAll(
+      ".nav_collapse .nav_link, .nav_collapse .nav_actions .button"
+    );
+    all.forEach((item) => {
+      item.removeAttribute("data-navigation-item");
+      item.style.transitionDelay = "";
+    });
+    const scoped = nav.querySelectorAll(
+      `.nav_collapse [data-nav-menu="${location}"] .nav_link, .nav_collapse [data-nav-menu="${location}"] .button`
+    );
+    const items = scoped.length ? scoped : all;
+    items.forEach((item, index) => {
+      item.setAttribute("data-navigation-item", "");
+      item.style.transitionDelay = `${index * 0.05}s`;
+    });
+  }
+
+  function ensureManchesterNav() {
+    document.querySelectorAll("[data-nav]").forEach((nav) => {
+      if (nav.querySelector('[data-nav-menu="manchester"]')) return;
+      const links = nav.querySelector(".nav_links");
+      const actions = nav.querySelector(".nav_actions");
+      if (!links || !actions) return;
+
+      if (!links.hasAttribute("data-nav-menu")) {
+        links.setAttribute("data-nav-menu", "leeds");
+      }
+      if (!actions.hasAttribute("data-nav-menu")) {
+        actions.setAttribute("data-nav-menu", "leeds");
+      }
+
+      const manLinks = links.cloneNode(false);
+      manLinks.setAttribute("data-nav-menu", "manchester");
+      MANCHESTER_NAV_LINKS.forEach(({ href, label }) => {
+        const a = document.createElement("a");
+        a.className = "nav_link";
+        a.setAttribute("href", href);
+        a.textContent = label;
+        manLinks.appendChild(a);
+      });
+      links.after(manLinks);
+
+      const manActions = actions.cloneNode(false);
+      manActions.setAttribute("data-nav-menu", "manchester");
+      const enquire = document.createElement("a");
+      enquire.className = "button is-teal";
+      enquire.setAttribute("href", "/manchester#talk-to-us");
+      enquire.textContent = "Enquire";
+      manActions.appendChild(enquire);
+      actions.after(manActions);
+    });
+  }
+
+  function samePath(a, b) {
+    const normalize = (path) => (path || "/").replace(/\/+$/, "") || "/";
+    return normalize(a) === normalize(b);
+  }
+
+  function navHashTarget(href) {
+    try {
+      const url = new URL(href, window.location.href);
+      if (!url.hash) return null;
+      if (!samePath(url.pathname, window.location.pathname)) return null;
+      const id = decodeURIComponent(url.hash.slice(1));
+      return id ? document.getElementById(id) : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function scrollToHashTarget(target) {
+    if (!target) return;
+    const nav = getNav();
+    const offset = nav ? Math.ceil(nav.getBoundingClientRect().height) + 16 : 96;
+    const top =
+      target.getBoundingClientRect().top +
+      (window.scrollY || window.pageYOffset || 0) -
+      offset;
+    if (hasLenis && lenis && typeof lenis.scrollTo === "function") {
+      lenis.scrollTo(top, { immediate: false });
+      return;
+    }
+    window.scrollTo({ top, behavior: "smooth" });
+  }
+
+  function scrollToLocationHash() {
+    const id = (window.location.hash || "").replace(/^#/, "");
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (target) scrollToHashTarget(target);
+  }
+
+  function bindManchesterHashLinks() {
+    document.querySelectorAll("[data-nav]").forEach((nav) => {
+      nav
+        .querySelectorAll('[data-nav-menu="manchester"] a[href]')
+        .forEach((link) => {
+          if (link.dataset.navHashBound === "true") return;
+          link.dataset.navHashBound = "true";
+          link.addEventListener("click", (event) => {
+            const href = link.getAttribute("href") || "";
+            const target = navHashTarget(href);
+            if (!target) return;
+            event.preventDefault();
+            const hash = href.slice(href.indexOf("#"));
+            if (hash && window.history && window.history.replaceState) {
+              window.history.replaceState(null, "", hash);
+            }
+            setNavOpen(nav, false);
+            scrollToHashTarget(target);
+          });
+        });
+    });
+  }
+
+  function syncNavMenu(container) {
+    const location = currentNavLocation(container);
+    document.querySelectorAll("[data-nav] [data-nav-menu]").forEach((menu) => {
+      const show = menu.getAttribute("data-nav-menu") === location;
+      menu.toggleAttribute("inert", !show);
+      menu.setAttribute("aria-hidden", show ? "false" : "true");
+    });
+    document
+      .querySelectorAll("[data-nav] [data-nav-menu='manchester'] a.nav_link")
+      .forEach((link) => {
+        const href = (link.getAttribute("href") || "").toLowerCase();
+        const isOverview =
+          href.includes("#overview") || /\/manchester\/?$/.test(href);
+        const current = location === "manchester" && isOverview;
+        link.classList.toggle("is-active", current);
+        if (current) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+    document.querySelectorAll("[data-nav]").forEach(bindVisibleNavItems);
+  }
+
   function syncNavLocation(container) {
     const manchester = isManchesterPage(container);
     setNavLocationLabel(manchester ? "Manchester" : "Leeds");
@@ -676,6 +821,7 @@
       else link.removeAttribute("aria-current");
     });
     syncFooterLocation(container);
+    syncNavMenu(container);
   }
 
   function syncFooterLocation(container) {
@@ -798,10 +944,12 @@
   }
 
   function initNav() {
+    ensureManchesterNav();
+    syncNavLocation();
     initNavChrome();
     initNavLinkStagger();
     initNavCondense();
-    syncNavLocation();
+    bindManchesterHashLinks();
   }
 
   /**
@@ -3181,6 +3329,8 @@
       resetPage(data.next.container);
       releasePersistentFooter();
       initAfterEnterFunctions(data.next.container);
+      bindManchesterHashLinks();
+      requestAnimationFrame(scrollToLocationHash);
 
       if (hasLenis) {
         updateLenis();
@@ -3196,6 +3346,17 @@
       debug: true,
       timeout: 7000,
       preventRunning: true,
+      prevent: ({ href }) => {
+        try {
+          const url = new URL(href, window.location.href);
+          return (
+            Boolean(url.hash) &&
+            samePath(url.pathname, window.location.pathname)
+          );
+        } catch (err) {
+          return false;
+        }
+      },
       transitions: [
         {
           name: "default",
