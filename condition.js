@@ -760,10 +760,12 @@
 
   function scrollToHashTarget(target) {
     if (!target) return;
+    const el = target.closest("section") || target;
     const nav = getNav();
-    const offset = nav ? Math.ceil(nav.getBoundingClientRect().height) + 16 : 96;
+    const navH = nav ? Math.ceil(nav.getBoundingClientRect().height) : 0;
+    const offset = Math.max(96, navH + 24);
     const top =
-      target.getBoundingClientRect().top +
+      el.getBoundingClientRect().top +
       (window.scrollY || window.pageYOffset || 0) -
       offset;
     if (hasLenis && lenis && typeof lenis.scrollTo === "function") {
