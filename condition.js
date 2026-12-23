@@ -731,13 +731,28 @@
     return normalize(a) === normalize(b);
   }
 
+  const MANCHESTER_HASH_FALLBACKS = {
+    overview: ["overview"],
+    membership: ["membership", "train-your-way"],
+    classes: ["classes", "technogym"],
+    "find-us": ["find-us"],
+    "talk-to-us": ["talk-to-us"],
+  };
+
   function navHashTarget(href) {
     try {
       const url = new URL(href, window.location.href);
-      if (!url.hash) return null;
       if (!samePath(url.pathname, window.location.pathname)) return null;
-      const id = decodeURIComponent(url.hash.slice(1));
-      return id ? document.getElementById(id) : null;
+      const id = decodeURIComponent((url.hash || "").slice(1));
+      const ids = MANCHESTER_HASH_FALLBACKS[id] || (id ? [id] : []);
+      for (const candidate of ids) {
+        const el = document.getElementById(candidate);
+        if (el) return el;
+      }
+      if (id === "overview" || !id) {
+        return document.querySelector("main[data-barba='container']");
+      }
+      return null;
     } catch (err) {
       return null;
     }
@@ -774,15 +789,26 @@
           link.dataset.navHashBound = "true";
           link.addEventListener("click", (event) => {
             const href = link.getAttribute("href") || "";
-            const target = navHashTarget(href);
-            if (!target) return;
+            try {
+              const url = new URL(href, window.location.href);
+              if (!samePath(url.pathname, window.location.pathname)) return;
+            } catch (err) {
+              return;
+            }
             event.preventDefault();
-            const hash = href.slice(href.indexOf("#"));
-            if (hash && window.history && window.history.replaceState) {
-              window.history.replaceState(null, "", hash);
+            const hashIndex = href.indexOf("#");
+            const hash = hashIndex >= 0 ? href.slice(hashIndex) : "";
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState(null, "", hash || window.location.pathname);
             }
             setNavOpen(nav, false);
-            scrollToHashTarget(target);
+            const target = navHashTarget(href);
+            if (target) scrollToHashTarget(target);
+            else if (hasLenis && lenis && typeof lenis.scrollTo === "function") {
+              lenis.scrollTo(0, { immediate: false });
+            } else {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
           });
         });
     });
