@@ -850,6 +850,7 @@
     manchesterNavLinks().forEach((link) => {
       const current = Boolean(activeHash) && manchesterLinkHash(link) === activeHash;
       link.classList.toggle("is-active", current);
+      link.classList.toggle("w--current", current);
       if (current) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
