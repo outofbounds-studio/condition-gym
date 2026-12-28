@@ -635,6 +635,27 @@
     });
   }
 
+  /**
+   * Barba does not require a unique namespace. Duplicates of Blank inner
+   * keep `page`. If the attribute is missing, set that same default so
+   * Rickie never has to add `data-barba-namespace`.
+   */
+  function ensureBarbaNamespace(root) {
+    const el =
+      (root &&
+      root.getAttribute &&
+      root.getAttribute("data-barba") === "container"
+        ? root
+        : null) ||
+      root?.querySelector?.("[data-barba='container']") ||
+      document.querySelector("[data-barba='container']");
+    if (!el) return el;
+    if (!(el.getAttribute("data-barba-namespace") || "").trim()) {
+      el.setAttribute("data-barba-namespace", "page");
+    }
+    return el;
+  }
+
   function isManchesterPage(container) {
     const scope = container && container.getAttribute ? container : document;
     const ns =
@@ -1703,6 +1724,7 @@
 
   function initBeforeEnterFunctions(next) {
     nextPage = next || document;
+    ensureBarbaNamespace(nextPage);
     features.beforeEnter?.(nextPage);
   }
 
@@ -3594,6 +3616,7 @@
 
     disableShutterOverlay();
     initGSAP();
+    ensureBarbaNamespace(document);
     initBarba();
 
     window.addEventListener("resize", () => {
