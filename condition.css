@@ -1251,8 +1251,8 @@ html body .hero_copy .body,
    Designer sets data-reveal-group. Do not clone the Osmo Webflow project. Skip Home hero.
    Inner .hero_band also carries data-reveal-group so the photo waits like other content. */
 
-html body .hero_band[data-reveal-group] > *,
-.hero_band[data-reveal-group] > * {
+html body .hero_band[data-reveal-group]:not([data-revealed]) > *,
+.hero_band[data-reveal-group]:not([data-revealed]) > * {
   opacity: 0;
 }
 

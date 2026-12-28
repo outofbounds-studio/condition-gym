@@ -2277,6 +2277,12 @@
     }
   }
 
+  function markHeroBandPainted(groupEl) {
+    if (groupEl.classList.contains("hero_band")) {
+      groupEl.setAttribute("data-revealed", "");
+    }
+  }
+
   function playRevealEnter(groupEl, play) {
     if (!groupEl.classList.contains("hero_band")) {
       play();
@@ -2322,6 +2328,7 @@
 
         if (prefersReduced) {
           gsap.set(groupEl, { clearProps: "all", y: 0, autoAlpha: 1 });
+          markHeroBandPainted(groupEl);
           return;
         }
 
@@ -2331,6 +2338,7 @@
 
         if (!directChildren.length) {
           gsap.set(groupEl, { y: groupDistance, autoAlpha: 0 });
+          markHeroBandPainted(groupEl);
 
           ScrollTrigger.create({
             trigger: groupEl,
@@ -2407,6 +2415,8 @@
             gsap.set(slot.parentEl, { y: groupDistance });
           }
         });
+
+        markHeroBandPainted(groupEl);
 
         ScrollTrigger.create({
           trigger: groupEl,
