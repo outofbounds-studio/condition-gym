@@ -804,6 +804,7 @@
               window.history.replaceState(null, "", hash || window.location.pathname);
             }
             setNavOpen(nav, false);
+            setManchesterCurrentLink(link);
             const target = navHashTarget(href);
             if (target) scrollToHashTarget(target);
             else if (hasLenis && lenis && typeof lenis.scrollTo === "function") {
@@ -823,18 +824,117 @@
       menu.toggleAttribute("inert", !show);
       menu.setAttribute("aria-hidden", show ? "false" : "true");
     });
-    document
-      .querySelectorAll("[data-nav] [data-nav-menu='manchester'] a.nav_link")
-      .forEach((link) => {
-        const href = (link.getAttribute("href") || "").toLowerCase();
-        const isOverview =
-          href.includes("#overview") || /\/manchester\/?$/.test(href);
-        const current = location === "manchester" && isOverview;
-        link.classList.toggle("is-active", current);
-        if (current) link.setAttribute("aria-current", "page");
-        else link.removeAttribute("aria-current");
-      });
+    if (location === "manchester") {
+      checkManchesterCurrentSection();
+    } else {
+      setManchesterCurrentLink(null);
+    }
     document.querySelectorAll("[data-nav]").forEach(bindVisibleNavItems);
+  }
+
+  function manchesterNavLinks() {
+    return document.querySelectorAll(
+      "[data-nav] [data-nav-menu='manchester'] a[href]"
+    );
+  }
+
+  function manchesterLinkHash(link) {
+    const href = link.getAttribute("href") || "";
+    const hashIndex = href.indexOf("#");
+    if (hashIndex < 0) return "overview";
+    return decodeURIComponent(href.slice(hashIndex + 1)).toLowerCase();
+  }
+
+  function setManchesterCurrentLink(activeLink) {
+    const activeHash = activeLink ? manchesterLinkHash(activeLink) : "";
+    manchesterNavLinks().forEach((link) => {
+      const current = Boolean(activeHash) && manchesterLinkHash(link) === activeHash;
+      link.classList.toggle("is-active", current);
+      if (current) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+  }
+
+  /**
+   * Osmo Check Section Theme on Scroll
+   * https://www.osmo.supply/resource/check-section-theme-on-scroll
+   * Same rAF + nav-offset detection, applied to Manchester in-page links.
+   * Current treatment is existing .nav_link is-active / aria-current teal.
+   */
+  let manchesterCurrentTicking = false;
+  let manchesterCurrentBound = false;
+
+  function checkManchesterCurrentSection() {
+    if (!isManchesterPage()) {
+      setManchesterCurrentLink(null);
+      manchesterCurrentTicking = false;
+      return;
+    }
+
+    const nav = getNav();
+    const themeObserverOffset = nav ? nav.offsetHeight / 2 : 0;
+    const links = Array.from(manchesterNavLinks());
+    const entries = [];
+    const seen = new Set();
+    links.forEach((link) => {
+      const target = navHashTarget(link.getAttribute("href") || "");
+      if (!target) return;
+      const section = target.closest("section") || target;
+      if (seen.has(section)) return;
+      seen.add(section);
+      entries.push({ link, section });
+    });
+
+    let activeLink = entries[0]?.link || null;
+    let matched = false;
+    for (const entry of entries) {
+      const rect = entry.section.getBoundingClientRect();
+      if (
+        rect.top <= themeObserverOffset &&
+        rect.bottom >= themeObserverOffset
+      ) {
+        activeLink = entry.link;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched && entries.length) {
+      const firstTop = entries[0].section.getBoundingClientRect().top;
+      if (firstTop > themeObserverOffset) activeLink = entries[0].link;
+      else activeLink = entries[entries.length - 1].link;
+    }
+
+    setManchesterCurrentLink(activeLink);
+    manchesterCurrentTicking = false;
+  }
+
+  function onManchesterCurrentScroll() {
+    if (manchesterCurrentTicking) return;
+    manchesterCurrentTicking = true;
+    window.requestAnimationFrame(checkManchesterCurrentSection);
+  }
+
+  function initManchesterCurrentSection() {
+    if (!manchesterCurrentBound) {
+      manchesterCurrentBound = true;
+      window.addEventListener("scroll", onManchesterCurrentScroll, {
+        passive: true,
+      });
+      window.addEventListener("resize", onManchesterCurrentScroll);
+      if (hasLenis && lenis) {
+        lenis.on("scroll", onManchesterCurrentScroll);
+      }
+    }
+    checkManchesterCurrentSection();
+  }
+
+  function ensureEventsHideEmpty(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll(".section.is-events").forEach((section) => {
+      if (!section.hasAttribute("data-hide-empty")) {
+        section.setAttribute("data-hide-empty", "");
+      }
+    });
   }
 
   function syncNavLocation(container) {
@@ -978,6 +1078,8 @@
     initNavLinkStagger();
     initNavCondense();
     bindManchesterHashLinks();
+    initManchesterCurrentSection();
+    ensureEventsHideEmpty();
   }
 
   /**
@@ -1608,7 +1710,9 @@
     features.afterEnter?.(nextPage);
     initNavLinkStagger();
     closeNavLocation();
+    ensureEventsHideEmpty(nextPage);
     syncNavLocation(nextPage);
+    initManchesterCurrentSection();
     initButton038();
     initVimeoBGVideo(nextPage);
     initLineRevealWhenReady(nextPage);

@@ -2093,3 +2093,11 @@ html body a.form_title[href^="sms:"] {
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
 }
+
+/* Hide Section if Collection is Empty by Osmo [https://osmo.supply/]
+   https://www.osmo.supply/resource/hide-section-if-collection-is-empty
+   html body prefix is Condition chrome so Webflow .section display cannot win. */
+html body [data-hide-empty]:not(:has(.w-dyn-item)),
+[data-hide-empty]:not(:has(.w-dyn-item)) {
+  display: none;
+}
