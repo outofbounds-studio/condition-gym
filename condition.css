@@ -1251,6 +1251,11 @@ html body .hero_copy .body,
    Designer sets data-reveal-group. Do not clone the Osmo Webflow project. Skip Home hero.
    Inner .hero_band also carries data-reveal-group so the photo waits like other content. */
 
+html body .hero_band[data-reveal-group] > *,
+.hero_band[data-reveal-group] > * {
+  opacity: 0;
+}
+
 /* ------------------------- Line Reveal Testimonials by Osmo [https://osmo.supply/] ----- */
 .text-line-mask {
   padding-bottom: 0.2em;
