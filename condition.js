@@ -2262,8 +2262,9 @@
    *
    * Defaults: distance 2em, stagger 100ms, start top 80%, once.
    * Home hero (video) is skipped. Re-inits on Barba enter.
-   * Inner .hero_band waits for the heading mask (type first, then photo).
-   * Motion stays Osmo as-is; only the start is sequenced.
+   * Inner .hero_band and .hero_actions wait for the heading mask
+   * (type first, then CTAs + photo). Motion stays Osmo as-is;
+   * only the start is sequenced.
    */
 
   let revealCleanup = null;
@@ -2277,14 +2278,21 @@
     }
   }
 
-  function markHeroBandPainted(groupEl) {
-    if (groupEl.classList.contains("hero_band")) {
+  function isInnerHeroRevealGroup(groupEl) {
+    return (
+      groupEl.classList.contains("hero_band") ||
+      groupEl.classList.contains("hero_actions")
+    );
+  }
+
+  function markInnerHeroPainted(groupEl) {
+    if (isInnerHeroRevealGroup(groupEl)) {
       groupEl.setAttribute("data-revealed", "");
     }
   }
 
   function playRevealEnter(groupEl, play) {
-    if (!groupEl.classList.contains("hero_band")) {
+    if (!isInnerHeroRevealGroup(groupEl)) {
       play();
       return;
     }
@@ -2328,7 +2336,7 @@
 
         if (prefersReduced) {
           gsap.set(groupEl, { clearProps: "all", y: 0, autoAlpha: 1 });
-          markHeroBandPainted(groupEl);
+          markInnerHeroPainted(groupEl);
           return;
         }
 
@@ -2338,7 +2346,7 @@
 
         if (!directChildren.length) {
           gsap.set(groupEl, { y: groupDistance, autoAlpha: 0 });
-          markHeroBandPainted(groupEl);
+          markInnerHeroPainted(groupEl);
 
           ScrollTrigger.create({
             trigger: groupEl,
@@ -2416,7 +2424,7 @@
           }
         });
 
-        markHeroBandPainted(groupEl);
+        markInnerHeroPainted(groupEl);
 
         ScrollTrigger.create({
           trigger: groupEl,

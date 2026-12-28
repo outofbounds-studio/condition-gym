@@ -1249,10 +1249,13 @@ html body .hero_copy .body,
 /* https://www.osmo.supply/resource/elements-reveal-on-scroll
    Resource CSS is not required. GSAP defaults: 2em, stagger 100ms, start top 80%, once.
    Designer sets data-reveal-group. Do not clone the Osmo Webflow project. Skip Home hero.
-   Inner .hero_band also carries data-reveal-group so the photo waits like other content. */
+   Inner .hero_band and .hero_actions also carry data-reveal-group so the
+   photo and CTAs wait like other content (type first, then the rest). */
 
 html body .hero_band[data-reveal-group]:not([data-revealed]) > *,
-.hero_band[data-reveal-group]:not([data-revealed]) > * {
+.hero_band[data-reveal-group]:not([data-revealed]) > *,
+html body .hero_actions[data-reveal-group]:not([data-revealed]) > *,
+.hero_actions[data-reveal-group]:not([data-revealed]) > * {
   opacity: 0;
 }
 
