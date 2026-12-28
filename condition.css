@@ -1248,7 +1248,8 @@ html body .hero_copy .body,
 /* ------------------------- Elements Reveal on Scroll by Osmo [https://osmo.supply/] ----- */
 /* https://www.osmo.supply/resource/elements-reveal-on-scroll
    Resource CSS is not required. GSAP defaults: 2em, stagger 100ms, start top 80%, once.
-   Designer sets data-reveal-group. Do not clone the Osmo Webflow project. Skip Home hero. */
+   Designer sets data-reveal-group. Do not clone the Osmo Webflow project. Skip Home hero.
+   Inner .hero_band also carries data-reveal-group so the photo waits like other content. */
 
 /* ------------------------- Line Reveal Testimonials by Osmo [https://osmo.supply/] ----- */
 .text-line-mask {

@@ -2262,14 +2262,38 @@
    *
    * Defaults: distance 2em, stagger 100ms, start top 80%, once.
    * Home hero (video) is skipped. Re-inits on Barba enter.
+   * Inner .hero_band waits for the heading mask (type first, then photo).
+   * Motion stays Osmo as-is; only the start is sequenced.
    */
 
   let revealCleanup = null;
+  let revealGeneration = 0;
 
   function destroyContentRevealScroll() {
+    revealGeneration += 1;
     if (revealCleanup) {
       revealCleanup();
       revealCleanup = null;
+    }
+  }
+
+  function playRevealEnter(groupEl, play) {
+    if (!groupEl.classList.contains("hero_band")) {
+      play();
+      return;
+    }
+    const generation = revealGeneration;
+    const start = () => {
+      if (generation !== revealGeneration) return;
+      gsap.delayedCall(splitConfig.lines.duration, () => {
+        if (generation !== revealGeneration) return;
+        play();
+      });
+    };
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(start);
+    } else {
+      start();
     }
   }
 
@@ -2313,13 +2337,15 @@
             start: triggerStart,
             once: true,
             onEnter: () =>
-              gsap.to(groupEl, {
-                y: 0,
-                autoAlpha: 1,
-                duration: animDuration,
-                ease: animEase,
-                onComplete: () => gsap.set(groupEl, { clearProps: "all" }),
-              }),
+              playRevealEnter(groupEl, () =>
+                gsap.to(groupEl, {
+                  y: 0,
+                  autoAlpha: 1,
+                  duration: animDuration,
+                  ease: animEase,
+                  onComplete: () => gsap.set(groupEl, { clearProps: "all" }),
+                })
+              ),
           });
 
           return;
@@ -2386,64 +2412,66 @@
           trigger: groupEl,
           start: triggerStart,
           once: true,
-          onEnter: () => {
-            const tl = gsap.timeline();
+          onEnter: () =>
+            playRevealEnter(groupEl, () => {
+              const tl = gsap.timeline();
 
-            slots.forEach((slot, slotIndex) => {
-              const slotTime = slotIndex * groupStaggerSec;
+              slots.forEach((slot, slotIndex) => {
+                const slotTime = slotIndex * groupStaggerSec;
 
-              if (slot.type === "item") {
-                tl.to(
-                  slot.el,
-                  {
-                    y: 0,
-                    autoAlpha: 1,
-                    duration: animDuration,
-                    ease: animEase,
-                    onComplete: () => gsap.set(slot.el, { clearProps: "all" }),
-                  },
-                  slotTime
-                );
-              } else {
-                if (slot.includeParent) {
+                if (slot.type === "item") {
                   tl.to(
-                    slot.parentEl,
+                    slot.el,
                     {
                       y: 0,
                       autoAlpha: 1,
                       duration: animDuration,
                       ease: animEase,
                       onComplete: () =>
-                        gsap.set(slot.parentEl, { clearProps: "all" }),
+                        gsap.set(slot.el, { clearProps: "all" }),
                     },
                     slotTime
                   );
-                }
+                } else {
+                  if (slot.includeParent) {
+                    tl.to(
+                      slot.parentEl,
+                      {
+                        y: 0,
+                        autoAlpha: 1,
+                        duration: animDuration,
+                        ease: animEase,
+                        onComplete: () =>
+                          gsap.set(slot.parentEl, { clearProps: "all" }),
+                      },
+                      slotTime
+                    );
+                  }
 
-                const nestedMs = parseFloat(
-                  slot.nestedEl.getAttribute("data-stagger")
-                );
-                const nestedStaggerSec = isNaN(nestedMs)
-                  ? groupStaggerSec
-                  : nestedMs / 1000;
-
-                slot.nestedChildren.forEach((nestedChild, nestedIndex) => {
-                  tl.to(
-                    nestedChild,
-                    {
-                      y: 0,
-                      autoAlpha: 1,
-                      duration: animDuration,
-                      ease: animEase,
-                      onComplete: () =>
-                        gsap.set(nestedChild, { clearProps: "all" }),
-                    },
-                    slotTime + nestedIndex * nestedStaggerSec
+                  const nestedMs = parseFloat(
+                    slot.nestedEl.getAttribute("data-stagger")
                   );
-                });
-              }
-            });
-          },
+                  const nestedStaggerSec = isNaN(nestedMs)
+                    ? groupStaggerSec
+                    : nestedMs / 1000;
+
+                  slot.nestedChildren.forEach((nestedChild, nestedIndex) => {
+                    tl.to(
+                      nestedChild,
+                      {
+                        y: 0,
+                        autoAlpha: 1,
+                        duration: animDuration,
+                        ease: animEase,
+                        onComplete: () =>
+                          gsap.set(nestedChild, { clearProps: "all" }),
+                      },
+                      slotTime + nestedIndex * nestedStaggerSec
+                    );
+                  });
+                }
+              });
+            }),
         });
       });
     }, scope.nodeType ? scope : undefined);
