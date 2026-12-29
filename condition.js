@@ -1009,7 +1009,7 @@
     const offsetIncrement = 0.01;
     document
       .querySelectorAll(
-        "[data-nav] a.nav_link, [data-nav] .nav_location-label, a.footer_link, a.footer_credits-item[data-barba-update]"
+        "[data-nav] a.nav_link, [data-nav] .nav_location-label, a.footer_link, a.footer_credits-item[href^='/']"
       )
       .forEach((el) => splitNavChars(el, offsetIncrement));
   }
@@ -3500,7 +3500,8 @@
   /**
    * Privacy / Cookies have data-barba-update; Terms / Member policies do not.
    * Index-sync cannot see the latter in next HTML. Match internal credits
-   * links by path so current stays teal across Barba.
+   * links by path so current stays teal across Barba. Stagger uses href^="/"
+   * so all four legal credits split the same way.
    */
   function syncFooterCreditsCurrent(nextUrl) {
     const nextPath = urlPathname(nextUrl) || urlPathname(window.location.href);

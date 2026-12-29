@@ -551,8 +551,11 @@ html body .footer_link [data-nav-link-chars],
   height: 1.2em;
 }
 
-html body a.footer_credits-item[data-barba-update] [data-nav-link-chars],
-a.footer_credits-item[data-barba-update] [data-nav-link-chars] {
+/* Legal credits: Privacy, Cookies, Terms, Member policies.
+   Not gated on data-barba-update — Terms / Member were added without it,
+   so only Privacy / Cookies got the Osmo split and looked different. */
+html body a.footer_credits-item[href^="/"] [data-nav-link-chars],
+a.footer_credits-item[href^="/"] [data-nav-link-chars] {
   display: block;
   overflow: hidden;
   clip-path: inset(0);
@@ -577,13 +580,12 @@ html body .footer_link [data-nav-link-chars] span,
   transition: transform 0.6s cubic-bezier(0.625, 0.05, 0, 1);
 }
 
-html body a.footer_credits-item[data-barba-update] [data-nav-link-chars] span,
-a.footer_credits-item[data-barba-update] [data-nav-link-chars] span {
+html body a.footer_credits-item[href^="/"] [data-nav-link-chars] span,
+a.footer_credits-item[href^="/"] [data-nav-link-chars] span {
   display: inline-block;
   position: relative;
   color: inherit;
   -webkit-text-fill-color: inherit;
-  opacity: 1;
   visibility: visible;
   text-shadow: 0px 1.4em currentColor;
   transform: translateY(0em) rotate(0.001deg);
@@ -600,13 +602,13 @@ a.footer_credits-item[data-barba-update] [data-nav-link-chars] span {
     transform: translateY(-1.2em) rotate(0.001deg);
   }
 
-  html body a.footer_credits-item[data-barba-update]:hover [data-nav-link-chars] span,
-  a.footer_credits-item[data-barba-update]:hover [data-nav-link-chars] span {
+  html body a.footer_credits-item[href^="/"]:hover [data-nav-link-chars] span,
+  a.footer_credits-item[href^="/"]:hover [data-nav-link-chars] span {
     transform: translateY(-1.4em) rotate(0.001deg);
   }
 }
 
-/* Footer sitemap / Privacy / Cookies — same clip + current teal as nav_link.
+/* Footer sitemap — same clip + current teal as nav_link.
    `html body a:visited { color: inherit }` is ink (body). Force bone so
    visited page links stay readable on the ink footer. Stagger kept. */
 html body a.footer_link,
@@ -622,21 +624,7 @@ html body a.footer_link:active,
 .footer_link:hover,
 .footer_link:focus,
 .footer_link:focus-visible,
-.footer_link:active,
-html body a.footer_credits-item[data-barba-update],
-html body a.footer_credits-item[data-barba-update]:link,
-html body a.footer_credits-item[data-barba-update]:visited,
-html body a.footer_credits-item[data-barba-update]:hover,
-html body a.footer_credits-item[data-barba-update]:focus,
-html body a.footer_credits-item[data-barba-update]:focus-visible,
-html body a.footer_credits-item[data-barba-update]:active,
-a.footer_credits-item[data-barba-update],
-a.footer_credits-item[data-barba-update]:link,
-a.footer_credits-item[data-barba-update]:visited,
-a.footer_credits-item[data-barba-update]:hover,
-a.footer_credits-item[data-barba-update]:focus,
-a.footer_credits-item[data-barba-update]:focus-visible,
-a.footer_credits-item[data-barba-update]:active {
+.footer_link:active {
   overflow: hidden;
   display: inline-flex;
   align-items: center;
@@ -644,6 +632,31 @@ a.footer_credits-item[data-barba-update]:active {
   color: var(--color-bone);
   -webkit-text-fill-color: var(--color-bone);
   opacity: 1;
+  visibility: visible;
+}
+
+/* All four legal credits share the stagger clip. Do not force opacity: 1 —
+   mobile `.is-muted` must stay 0.62 (Privacy/Cookies used to beat it). */
+html body a.footer_credits-item[href^="/"],
+html body a.footer_credits-item[href^="/"]:link,
+html body a.footer_credits-item[href^="/"]:visited,
+html body a.footer_credits-item[href^="/"]:hover,
+html body a.footer_credits-item[href^="/"]:focus,
+html body a.footer_credits-item[href^="/"]:focus-visible,
+html body a.footer_credits-item[href^="/"]:active,
+a.footer_credits-item[href^="/"],
+a.footer_credits-item[href^="/"]:link,
+a.footer_credits-item[href^="/"]:visited,
+a.footer_credits-item[href^="/"]:hover,
+a.footer_credits-item[href^="/"]:focus,
+a.footer_credits-item[href^="/"]:focus-visible,
+a.footer_credits-item[href^="/"]:active {
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: var(--color-bone);
+  -webkit-text-fill-color: var(--color-bone);
   visibility: visible;
 }
 
@@ -671,18 +684,18 @@ html body a.footer_link.w--current:hover,
 .footer_link.w--current:link,
 .footer_link.w--current:visited,
 .footer_link.w--current:hover,
-html body a.footer_credits-item[data-barba-update].is-active,
-html body a.footer_credits-item[data-barba-update].is-active:visited,
-html body a.footer_credits-item[data-barba-update][aria-current="page"],
-html body a.footer_credits-item[data-barba-update][aria-current="page"]:visited,
-html body a.footer_credits-item[data-barba-update].w--current,
-html body a.footer_credits-item[data-barba-update].w--current:visited,
-a.footer_credits-item[data-barba-update].is-active,
-a.footer_credits-item[data-barba-update].is-active:visited,
-a.footer_credits-item[data-barba-update][aria-current="page"],
-a.footer_credits-item[data-barba-update][aria-current="page"]:visited,
-a.footer_credits-item[data-barba-update].w--current,
-a.footer_credits-item[data-barba-update].w--current:visited {
+html body a.footer_credits-item[href^="/"].is-active,
+html body a.footer_credits-item[href^="/"].is-active:visited,
+html body a.footer_credits-item[href^="/"][aria-current="page"],
+html body a.footer_credits-item[href^="/"][aria-current="page"]:visited,
+html body a.footer_credits-item[href^="/"].w--current,
+html body a.footer_credits-item[href^="/"].w--current:visited,
+a.footer_credits-item[href^="/"].is-active,
+a.footer_credits-item[href^="/"].is-active:visited,
+a.footer_credits-item[href^="/"][aria-current="page"],
+a.footer_credits-item[href^="/"][aria-current="page"]:visited,
+a.footer_credits-item[href^="/"].w--current,
+a.footer_credits-item[href^="/"].w--current:visited {
   color: var(--color-teal, var(--teal));
   -webkit-text-fill-color: var(--color-teal, var(--teal));
   text-decoration: none;
@@ -738,6 +751,29 @@ a.footer_credits-item:not(.is-score).w--current:hover {
   color: var(--color-teal, var(--teal));
   -webkit-text-fill-color: var(--color-teal, var(--teal));
   text-decoration: none;
+}
+
+/* Mobile credits pair: Privacy already has a real `.footer_dot`. Terms and
+   Member policies were inserted without separators, so Cookies / Terms /
+   Member sat as a run next to the dotted Privacy · Cookies pair. */
+@media screen and (max-width: 991px) {
+  html body .footer_credits-mobile .footer_credits-pair > a.footer_credits-item[href^="/"] + a.footer_credits-item[href^="/"]::before,
+  .footer_credits-mobile .footer_credits-pair > a.footer_credits-item[href^="/"] + a.footer_credits-item[href^="/"]::before {
+    content: "·";
+    display: inline-block;
+    font-family: var(--font-mono, "DM Mono", monospace);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+    margin-inline: 0 8px;
+    color: var(--color-bone);
+    -webkit-text-fill-color: var(--color-bone);
+    opacity: 0.62;
+    text-shadow: none;
+    transform: none;
+    pointer-events: none;
+  }
 }
 
 /* X5: Privacy / cookies / ratings share the registered-office left edge.
@@ -1114,13 +1150,13 @@ html[data-nav-lock="true"] {
   html body .nav_link [data-nav-link-chars] span,
   html body .nav_location-label [data-nav-link-chars] span,
   html body .footer_link [data-nav-link-chars] span,
-  html body a.footer_credits-item[data-barba-update] [data-nav-link-chars] span,
+  html body a.footer_credits-item[href^="/"] [data-nav-link-chars] span,
   html body .nav_chevron,
   html body .nav_location-list,
   .nav_link [data-nav-link-chars] span,
   .nav_location-label [data-nav-link-chars] span,
   .footer_link [data-nav-link-chars] span,
-  a.footer_credits-item[data-barba-update] [data-nav-link-chars] span,
+  a.footer_credits-item[href^="/"] [data-nav-link-chars] span,
   .nav_chevron,
   .nav_location-list {
     text-shadow: none;
