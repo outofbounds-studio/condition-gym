@@ -36,10 +36,16 @@ html body [data-transition-shutter],
 }
 
 /* ------------------------- Browser Font Smoothing by Osmo [https://osmo.supply/] ----- */
+/* Webflow Body (All Pages) is still `background-color: #fff` on the tag.
+   `.body` (18px copy class) already paints the <body> ink, but html stays
+   the browser default. Barba fades only main and holds the footer, so the
+   leave/enter gap is html — white unless html is ink too. Do not add
+   `.body` on html: that class is 18px copy, not a page fill. */
 html,
 body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background-color: var(--color-ink, #0b0c0c);
 }
 
 /* ------------------------- Scaling System by Osmo [https://osmo.supply/] ----- */
@@ -66,6 +72,7 @@ html body {
   font-size: var(--size-font) !important;
   height: auto;
   overflow: visible;
+  background-color: var(--color-ink, #0b0c0c);
 }
 
 /* iOS/Safari paints tel/mailto as default blue underline. Inherit Condition bone/ink. */
@@ -97,6 +104,7 @@ html {
   height: auto;
   overflow-x: clip;
   overflow-y: auto;
+  background-color: var(--color-ink, #0b0c0c);
 }
 
 /* Lenis stop/lock sets overflow:clip on html and preventDefault on wheel.
@@ -675,6 +683,58 @@ a.footer_credits-item[data-barba-update][aria-current="page"],
 a.footer_credits-item[data-barba-update][aria-current="page"]:visited,
 a.footer_credits-item[data-barba-update].w--current,
 a.footer_credits-item[data-barba-update].w--current:visited {
+  color: var(--color-teal, var(--teal));
+  -webkit-text-fill-color: var(--color-teal, var(--teal));
+  text-decoration: none;
+}
+
+/* Terms / Member policies / studio credit never got data-barba-update.
+   `html body a:visited { color: inherit }` is `.body` ink (#0B0C0C), so
+   they go black once clicked. Same bone + teal-current as Privacy/Cookies.
+   Scores stay teal. Muted opacity stays on the combo — do not force 1. */
+html body a.footer_credits-item:not(.is-score),
+html body a.footer_credits-item:not(.is-score):link,
+html body a.footer_credits-item:not(.is-score):visited,
+html body a.footer_credits-item:not(.is-score):hover,
+html body a.footer_credits-item:not(.is-score):focus,
+html body a.footer_credits-item:not(.is-score):focus-visible,
+html body a.footer_credits-item:not(.is-score):active,
+a.footer_credits-item:not(.is-score),
+a.footer_credits-item:not(.is-score):link,
+a.footer_credits-item:not(.is-score):visited,
+a.footer_credits-item:not(.is-score):hover,
+a.footer_credits-item:not(.is-score):focus,
+a.footer_credits-item:not(.is-score):focus-visible,
+a.footer_credits-item:not(.is-score):active {
+  color: var(--color-bone);
+  -webkit-text-fill-color: var(--color-bone);
+  text-decoration: none;
+}
+
+html body a.footer_credits-item:not(.is-score).is-active,
+html body a.footer_credits-item:not(.is-score).is-active:link,
+html body a.footer_credits-item:not(.is-score).is-active:visited,
+html body a.footer_credits-item:not(.is-score).is-active:hover,
+html body a.footer_credits-item:not(.is-score)[aria-current="page"],
+html body a.footer_credits-item:not(.is-score)[aria-current="page"]:link,
+html body a.footer_credits-item:not(.is-score)[aria-current="page"]:visited,
+html body a.footer_credits-item:not(.is-score)[aria-current="page"]:hover,
+html body a.footer_credits-item:not(.is-score).w--current,
+html body a.footer_credits-item:not(.is-score).w--current:link,
+html body a.footer_credits-item:not(.is-score).w--current:visited,
+html body a.footer_credits-item:not(.is-score).w--current:hover,
+a.footer_credits-item:not(.is-score).is-active,
+a.footer_credits-item:not(.is-score).is-active:link,
+a.footer_credits-item:not(.is-score).is-active:visited,
+a.footer_credits-item:not(.is-score).is-active:hover,
+a.footer_credits-item:not(.is-score)[aria-current="page"],
+a.footer_credits-item:not(.is-score)[aria-current="page"]:link,
+a.footer_credits-item:not(.is-score)[aria-current="page"]:visited,
+a.footer_credits-item:not(.is-score)[aria-current="page"]:hover,
+a.footer_credits-item:not(.is-score).w--current,
+a.footer_credits-item:not(.is-score).w--current:link,
+a.footer_credits-item:not(.is-score).w--current:visited,
+a.footer_credits-item:not(.is-score).w--current:hover {
   color: var(--color-teal, var(--teal));
   -webkit-text-fill-color: var(--color-teal, var(--teal));
   text-decoration: none;

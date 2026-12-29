@@ -62,7 +62,9 @@ Persistent navbar (Webflow component **Navbar**) is a sibling of `main[data-barb
 
 To tweak the 1320px condensed width: change `--nav-condensed-max` in `condition.css` `:root` (or a Designer embed). Motion is Osmo-style ScrollTrigger (`condition-nav-condense`); Barba does not re-bind it.
 
-Page links (`.nav_link`) use [Osmo CSS character stagger](https://www.osmo.supply/resource/button-with-css-character-stagger) on hover. Overflow is clipped on `.nav_link` (inner `data-nav-link-chars` mask is one line). `condition.js` splits characters once; do not add that attribute in Designer. Current page stays teal (`w--current` / `aria-current`). Visited page links stay **bone** (desktop + burger) — `html body a:visited { color: inherit }` is body ink and must not win. Footer `.footer_link` uses the same bone-visited + teal-current + stagger.
+Page links (`.nav_link`) use [Osmo CSS character stagger](https://www.osmo.supply/resource/button-with-css-character-stagger) on hover. Overflow is clipped on `.nav_link` (inner `data-nav-link-chars` mask is one line). `condition.js` splits characters once; do not add that attribute in Designer. Current page stays teal (`w--current` / `aria-current`). Visited page links stay **bone** (desktop + burger) — `html body a:visited { color: inherit }` is body ink and must not win. Footer `.footer_link` uses the same bone-visited + teal-current + stagger. Footer credits (`a.footer_credits-item`, not `.is-score`) do too — Privacy / Cookies already had `data-barba-update`; Terms / Member policies did not, so visited fell through to ink/black. Current credits link stays teal.
+
+Barba fades only `main`. Webflow Body (All Pages) is still tag `background-color: #fff`. Class `.body` on `<body>` is the 18px copy class and does paint ink on the element, but **html** stays the browser default. The leave/enter gap (main at autoAlpha 0, footer held) is html — GitHub paints `html, body` ink `#0B0C0C`. Do not add `.body` on html.
 
 **Two menus, one persistent Navbar.** Leeds: The Gym · Classes · Coaches · Memberships · Services · Getting Here · Join now · Book a class. Manchester (`/manchester` and any `/manchester/…` route): Overview · Membership · Classes · Find us · **Enquire** — in-page anchors on that page, not Leeds Dock URLs. No Join / Book / Clubwise in the Manchester header. Designer marks each `.nav_links` / `.nav_actions` with `data-nav-menu="leeds"|manchester`. `condition.js` swaps them with `html[data-site-location]` on first load and Barba enter (same as the location pill and footer address). Burger stagger only counts the visible menu. Hash clicks stay on the page (Barba does not fade). Jamie Publishes Designer; GitHub will inject the Manchester groups if they are not in the HTML yet.
 
@@ -94,7 +96,7 @@ Classes **The work we do** types slider uses [Osmo Parallax Image Gallery with T
 
 ## Typography & scaling (Osmo)
 
-`condition.css` includes [Osmo browser font smoothing](https://www.osmo.supply/resource/browser-font-smoothing) on `html, body` (`-webkit-font-smoothing: antialiased`; `-moz-osx-font-smoothing: grayscale`).
+`condition.css` includes [Osmo browser font smoothing](https://www.osmo.supply/resource/browser-font-smoothing) on `html, body` (`-webkit-font-smoothing: antialiased`; `-moz-osx-font-smoothing: grayscale`). Same rule sets ink `#0B0C0C` on `html, body` so the Barba fade gap is not white.
 
 `condition.css` includes the [Osmo scaling system](https://www.osmo.supply/resource/scaling-system): `--size-unit: 16`, `--size-container`, `--size-font: calc(var(--size-container) / (var(--size-container-ideal) / var(--size-unit)))`, and `body { font-size: var(--size-font) !important }` so Webflow Body (All Pages) 18px cannot win. Artboards **1440px desktop** / **390px mobile**. Container scaling stops at **992px / 768px / 480px** (991px / 767px / 479px max-width queries).
 

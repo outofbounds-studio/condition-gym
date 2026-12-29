@@ -3480,11 +3480,63 @@
     });
   }
 
+  function urlPathname(value) {
+    const raw =
+      typeof value === "string"
+        ? value
+        : value && typeof value === "object"
+          ? value.href || value.path || ""
+          : "";
+    if (!raw) return "";
+    try {
+      const url = new URL(raw, window.location.origin);
+      const path = url.pathname.replace(/\/+$/, "");
+      return path || "/";
+    } catch (err) {
+      return "";
+    }
+  }
+
+  /**
+   * Privacy / Cookies have data-barba-update; Terms / Member policies do not.
+   * Index-sync cannot see the latter in next HTML. Match internal credits
+   * links by path so current stays teal across Barba.
+   */
+  function syncFooterCreditsCurrent(nextUrl) {
+    const nextPath = urlPathname(nextUrl) || urlPathname(window.location.href);
+    if (!nextPath) return;
+
+    document.querySelectorAll("a.footer_credits-item[href]").forEach((link) => {
+      if (link.classList.contains("is-score")) return;
+      const href = link.getAttribute("href") || "";
+      if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) {
+        return;
+      }
+      let linkPath = "";
+      try {
+        const url = new URL(href, window.location.origin);
+        if (url.origin !== window.location.origin) return;
+        linkPath = url.pathname.replace(/\/+$/, "") || "/";
+      } catch (err) {
+        return;
+      }
+      const current = linkPath === nextPath;
+      link.classList.toggle("w--current", current);
+      link.classList.toggle("is-active", current);
+      if (current) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+  }
+
   function initBarbaNavUpdate(data) {
     const tpl = document.createElement("template");
     tpl.innerHTML = data.next.html.trim();
     syncBarbaUpdate(tpl.content, "nav [data-barba-update]");
     syncBarbaUpdate(tpl.content, "footer [data-barba-update]");
+    const nextUrl =
+      (data.next && (data.next.url?.href || data.next.url)) ||
+      window.location.href;
+    syncFooterCreditsCurrent(nextUrl);
   }
 
   function initBarba() {
