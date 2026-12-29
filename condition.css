@@ -2110,3 +2110,139 @@ html body [data-hide-empty]:not(:has(.w-dyn-item)),
 [data-hide-empty]:not(:has(.w-dyn-item)) {
   display: none;
 }
+
+/* Legal pages (privacy, cookies, terms-conditions, member-policies)
+   First section sits under the persistent nav (no hero). Do not change
+   global .section.is-pad — designed pages use that 120/80 under heroes.
+   Copy lives in a Webflow Embed: pin Archivo Light on inner p/h3 so Body
+   tag Arial 400 cannot win. GitHub is the embed surface; Designer still
+   needs class paragraph on the Embed for the style panel. */
+html body :is(
+  [data-barba-namespace="privacy"],
+  [data-barba-namespace="cookies"],
+  [data-barba-namespace="terms-conditions"],
+  [data-barba-namespace="member-policies"]
+) .section.is-pad {
+  padding-top: 200px;
+  padding-bottom: 80px;
+}
+
+html body :is(
+  [data-barba-namespace="privacy"],
+  [data-barba-namespace="cookies"],
+  [data-barba-namespace="terms-conditions"],
+  [data-barba-namespace="member-policies"]
+) .container > .eyebrow {
+  margin-bottom: 16px;
+}
+
+html body :is(
+  [data-barba-namespace="privacy"],
+  [data-barba-namespace="cookies"],
+  [data-barba-namespace="terms-conditions"],
+  [data-barba-namespace="member-policies"]
+) .container > h1 {
+  margin-bottom: 32px;
+}
+
+html body :is(
+  [data-barba-namespace="privacy"],
+  [data-barba-namespace="cookies"],
+  [data-barba-namespace="terms-conditions"],
+  [data-barba-namespace="member-policies"]
+) :is(.w-embed, .w-embed .paragraph, .w-embed p) {
+  font-family: var(--font-body);
+  font-weight: 300;
+  font-size: 18px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--muted);
+  background-color: transparent;
+}
+
+html body :is(
+  [data-barba-namespace="privacy"],
+  [data-barba-namespace="cookies"],
+  [data-barba-namespace="terms-conditions"],
+  [data-barba-namespace="member-policies"]
+) .w-embed .paragraph {
+  gap: 1.25em;
+}
+
+html body :is(
+  [data-barba-namespace="privacy"],
+  [data-barba-namespace="cookies"],
+  [data-barba-namespace="terms-conditions"],
+  [data-barba-namespace="member-policies"]
+) .w-embed h3 {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--bone);
+  background-color: transparent;
+  margin-top: 1.25em;
+  margin-bottom: 0;
+}
+
+html body :is(
+  [data-barba-namespace="privacy"],
+  [data-barba-namespace="cookies"],
+  [data-barba-namespace="terms-conditions"],
+  [data-barba-namespace="member-policies"]
+) .w-embed h3:first-child {
+  margin-top: 0;
+}
+
+html body :is(
+  [data-barba-namespace="privacy"],
+  [data-barba-namespace="cookies"],
+  [data-barba-namespace="terms-conditions"],
+  [data-barba-namespace="member-policies"]
+) .w-embed a {
+  color: var(--teal);
+}
+
+html body :is(
+  [data-barba-namespace="privacy"],
+  [data-barba-namespace="cookies"],
+  [data-barba-namespace="terms-conditions"],
+  [data-barba-namespace="member-policies"]
+) .w-embed strong {
+  font-weight: 600;
+}
+
+@media screen and (max-width: 991px) {
+  html body :is(
+    [data-barba-namespace="privacy"],
+    [data-barba-namespace="cookies"],
+    [data-barba-namespace="terms-conditions"],
+    [data-barba-namespace="member-policies"]
+  ) .section.is-pad {
+    padding-top: 160px;
+    padding-bottom: 56px;
+  }
+
+  html body :is(
+    [data-barba-namespace="privacy"],
+    [data-barba-namespace="cookies"],
+    [data-barba-namespace="terms-conditions"],
+    [data-barba-namespace="member-policies"]
+  ) .container > h1 {
+    margin-bottom: 24px;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  html body :is(
+    [data-barba-namespace="privacy"],
+    [data-barba-namespace="cookies"],
+    [data-barba-namespace="terms-conditions"],
+    [data-barba-namespace="member-policies"]
+  ) .section.is-pad {
+    padding-top: 140px;
+    padding-bottom: 36px;
+  }
+}
