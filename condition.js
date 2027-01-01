@@ -147,12 +147,187 @@
     }
   }
 
-  function resetWebflow() {
+  const TURNSTILE_SCRIPT_HINT = "challenges.cloudflare.com/turnstile";
+
+  function parseHtmlDocument(html) {
+    if (!html || typeof html !== "string") return null;
+    try {
+      return new DOMParser().parseFromString(html, "text/html");
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function syncWebflowPageId(source) {
+    let pageId = "";
+    if (source && source.documentElement) {
+      pageId = source.documentElement.getAttribute("data-wf-page") || "";
+    } else if (typeof source === "string") {
+      const match = source.match(/data-wf-page=["']([^"']+)["']/);
+      pageId = match ? match[1] : "";
+    }
+    if (pageId) {
+      document.documentElement.setAttribute("data-wf-page", pageId);
+    }
+  }
+
+  function webflowModule(name) {
+    try {
+      return window.Webflow?.require?.(name) || null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function findTurnstileSrc(doc) {
+    const el =
+      doc?.querySelector?.(`script[src*="${TURNSTILE_SCRIPT_HINT}"]`) ||
+      document.querySelector(`script[src*="${TURNSTILE_SCRIPT_HINT}"]`);
+    return el?.getAttribute("src") || `https://${TURNSTILE_SCRIPT_HINT}/v0/api.js`;
+  }
+
+  function loadTurnstileScript(src) {
+    return new Promise((resolve) => {
+      if (window.turnstile) {
+        resolve();
+        return;
+      }
+      const existing = document.querySelector(
+        `script[src*="${TURNSTILE_SCRIPT_HINT}"]`
+      );
+      if (existing) {
+        if (existing.dataset.cgLoaded === "true") {
+          resolve();
+          return;
+        }
+        existing.addEventListener("load", () => resolve(), { once: true });
+        existing.addEventListener("error", () => resolve(), { once: true });
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = src;
+      script.async = true;
+      script.addEventListener(
+        "load",
+        () => {
+          script.dataset.cgLoaded = "true";
+          resolve();
+        },
+        { once: true }
+      );
+      script.addEventListener("error", () => resolve(), { once: true });
+      document.head.appendChild(script);
+    });
+  }
+
+  function pageHasFormOrTurnstile(scope) {
+    const root = scope && scope.querySelector ? scope : document;
+    return Boolean(
+      root.querySelector(
+        "form, .w-form, .cf-turnstile, .w-form-formrecaptcha, [data-form-validate]"
+      )
+    );
+  }
+
+  function reinitWebflowForms() {
+    const forms = webflowModule("forms");
+    if (!forms) return;
+    try {
+      if (typeof forms.destroy === "function") forms.destroy();
+    } catch (err) {
+      /* nothing bound yet */
+    }
+    try {
+      if (typeof forms.ready === "function") forms.ready();
+      else if (typeof forms.init === "function") forms.init();
+    } catch (err) {
+      /* no form nodes */
+    }
+  }
+
+  function reinitTurnstile() {
+    const api = window.turnstile;
+    if (!api || typeof api.render !== "function") return;
+
+    document
+      .querySelectorAll(".cf-turnstile, .w-form-formrecaptcha")
+      .forEach((el) => {
+        const widgetId =
+          el.getAttribute("data-widget-id") || el.dataset.widgetId || "";
+
+        if (widgetId && typeof api.remove === "function") {
+          try {
+            api.remove(widgetId);
+          } catch (err) {
+            /* stale id after Barba swapped the node */
+          }
+        } else if (typeof api.remove === "function") {
+          try {
+            api.remove(el);
+          } catch (err) {
+            /* implicit widget, not registered */
+          }
+        }
+
+        const sitekey = el.getAttribute("data-sitekey");
+        try {
+          const id = sitekey ? api.render(el, { sitekey }) : api.render(el);
+          if (id) {
+            el.setAttribute("data-widget-id", id);
+            el.dataset.widgetId = id;
+          }
+        } catch (err) {
+          if (typeof api.reset === "function") {
+            try {
+              api.reset(el);
+            } catch (resetErr) {
+              /* widget not owned by this turnstile instance */
+            }
+          }
+        }
+      });
+  }
+
+  function resetWebflow(data) {
+    const nextHtml = data?.next?.html;
+    const nextDoc = parseHtmlDocument(nextHtml);
+    syncWebflowPageId(nextDoc || nextHtml);
+
     if (window.Webflow && window.Webflow.require) {
       window.Webflow.destroy();
       window.Webflow.ready();
-      window.Webflow.require("ix2")?.init();
+      webflowModule("ix2")?.init?.();
     }
+  }
+
+  /**
+   * Home has no form, so Webflow skips the forms init path and omits the
+   * Turnstile script. After Barba, a form page is HTML-only: Send becomes
+   * a GET, jumps to top, no thank-you. Re-init both after every enter.
+   */
+  function initWebflowFormsAndTurnstile(data) {
+    const nextHtml = data?.next?.html;
+    const nextDoc = parseHtmlDocument(nextHtml);
+    syncWebflowPageId(nextDoc || nextHtml);
+
+    const container = data?.next?.container || document;
+    const needsForms =
+      pageHasFormOrTurnstile(container) || pageHasFormOrTurnstile(nextDoc);
+
+    if (!needsForms) {
+      reinitWebflowForms();
+      return Promise.resolve();
+    }
+
+    return loadTurnstileScript(findTurnstileSrc(nextDoc)).then(() => {
+      reinitWebflowForms();
+      const run = () => reinitTurnstile();
+      if (window.turnstile && typeof window.turnstile.ready === "function") {
+        window.turnstile.ready(run);
+      } else {
+        run();
+      }
+    });
   }
 
   function applyThemeFrom(container) {
@@ -3556,7 +3731,7 @@
       closeNavChrome({ resumeScroll: false });
       initBeforeEnterFunctions(data.next.container);
       applyThemeFrom(data.next.container);
-      resetWebflow();
+      resetWebflow(data);
     });
 
     barba.hooks.beforeLeave((data) => {
@@ -3583,6 +3758,7 @@
       resetPage(data.next.container);
       releasePersistentFooter();
       initAfterEnterFunctions(data.next.container);
+      initWebflowFormsAndTurnstile(data);
       bindManchesterHashLinks();
       requestAnimationFrame(scrollToLocationHash);
 
