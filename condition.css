@@ -1313,9 +1313,58 @@ html body .button[data-button-038] [data-button-038-text] span,
 }
 
 /* ------------------------- Vimeo Background Video BASIC by Osmo [https://osmo.supply/] ----- */
+/* Cover-crop iframe (Home Designer classes + GitHub Manchester inject). */
+html body .vimeo-bg,
+.vimeo-bg {
+  isolation: isolate;
+  background-color: #0b0c0c;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+}
+
+html body .vimeo-bg__iframe-wrapper,
+.vimeo-bg__iframe-wrapper {
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  display: flex;
+  position: absolute;
+}
+
+html body .vimeo-bg__before,
+.vimeo-bg__before {
+  padding-top: 56.25%;
+}
+
+html body .vimeo-bg__iframe,
+.vimeo-bg__iframe {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+}
+
 html body .vimeo-bg__placeholder,
 .vimeo-bg__placeholder {
+  object-fit: cover;
+  object-position: center;
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: absolute;
+  inset: 0;
   transition: opacity 0.3s linear;
+}
+
+/* Manchester hero: keep copy at the bottom; Enquire only (nav still has Find us). */
+html[data-site-location="manchester"] .section.is-hero .hero_actions a[href*="find-us"] {
+  display: none !important;
 }
 
 html body .vimeo-bg[data-vimeo-activated="true"][data-vimeo-loaded="true"] .vimeo-bg__placeholder,

@@ -45,6 +45,7 @@
     if (reducedMotion) {
       destroyVimeoBGVideo(container);
     } else {
+      ensureManchesterHeroVideo(container);
       initVimeoBGVideo(container);
     }
     initContentRevealScroll(container);
@@ -1884,6 +1885,7 @@
       startButtons();
     }
     features.once?.(nextPage);
+    ensureManchesterHeroVideo(nextPage);
     initVimeoBGVideo(nextPage);
     initLineRevealWhenReady(nextPage);
     initContentRevealScroll(nextPage);
@@ -1912,6 +1914,7 @@
     syncNavLocation(nextPage);
     initManchesterCurrentSection();
     initButton038();
+    ensureManchesterHeroVideo(nextPage);
     initVimeoBGVideo(nextPage);
     initLineRevealWhenReady(nextPage);
     initContentRevealScroll(nextPage);
@@ -1927,10 +1930,122 @@
   /**
    * Osmo Vimeo Background Video BASIC (no play/pause)
    * https://www.osmo.supply/resource/vimeo-background-video
+   *
+   * Home markup lives in Designer (`data-vimeo-video-id=1254510058`).
+   * Manchester uses the same tree with Jamie’s clip `1259141005`. Designer
+   * is the source of truth; GitHub injects that tree on `/manchester` when
+   * the canvas does not already have `[data-vimeo-bg-init]`. No play/pause.
    */
 
+  const MANCHESTER_VIMEO_ID = "1259141005";
   const vimeoBgEntries = [];
   let vimeoResizeBound = false;
+
+  function manchesterHeroEnquireOnly(hero) {
+    hero.querySelectorAll(".hero_actions a, .hero_actions .w-button").forEach((el) => {
+      const href = (el.getAttribute("href") || "").toLowerCase();
+      const text = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      const enquire =
+        href.includes("talk-to-us") || text === "enquire";
+      if (enquire) return;
+      el.setAttribute("hidden", "");
+      el.setAttribute("aria-hidden", "true");
+      el.style.setProperty("display", "none", "important");
+    });
+  }
+
+  function buildManchesterVimeoShell() {
+    const bg = document.createElement("div");
+    bg.className = "vimeo-bg";
+    bg.setAttribute("data-vimeo-bg-init", "");
+    bg.setAttribute("data-vimeo-video-id", MANCHESTER_VIMEO_ID);
+    bg.setAttribute("data-vimeo-update-size", "true");
+    bg.setAttribute("data-vimeo-loaded", "false");
+    bg.setAttribute("data-vimeo-activated", "false");
+
+    const iframeWrap = document.createElement("div");
+    iframeWrap.className = "vimeo-bg__iframe-wrapper";
+    iframeWrap.setAttribute("aria-hidden", "true");
+
+    const before = document.createElement("div");
+    before.className = "vimeo-bg__before";
+
+    const iframe = document.createElement("iframe");
+    iframe.className = "vimeo-bg__iframe";
+    iframe.setAttribute("title", "Condition Gym, Manchester");
+    iframe.setAttribute("frameborder", "0");
+    iframe.setAttribute("allow", "autoplay; fullscreen");
+    iframe.setAttribute("allowfullscreen", "");
+
+    iframeWrap.append(before, iframe);
+    bg.append(iframeWrap);
+    return bg;
+  }
+
+  function decorateManchesterPlaceholder(img) {
+    if (!img) return;
+    img.classList.add("vimeo-bg__placeholder");
+    img.setAttribute("loading", "eager");
+    if (!img.getAttribute("alt")) {
+      img.setAttribute("alt", "");
+    }
+  }
+
+  function decorateManchesterVimeoEl(el) {
+    el.classList.add("vimeo-bg");
+    el.setAttribute("data-vimeo-bg-init", "");
+    el.setAttribute("data-vimeo-video-id", MANCHESTER_VIMEO_ID);
+    el.setAttribute("data-vimeo-update-size", "true");
+    const iframe = el.querySelector("iframe");
+    if (iframe && !iframe.getAttribute("title")) {
+      iframe.setAttribute("title", "Condition Gym, Manchester");
+    }
+    decorateManchesterPlaceholder(el.querySelector("img"));
+  }
+
+  function ensureManchesterHeroVideo(root) {
+    if (!isManchesterPage(root)) return;
+
+    const scope = root && root.querySelectorAll ? root : document;
+    const hero =
+      (scope.matches?.(".section.is-hero, section.is-hero") && scope) ||
+      scope.querySelector(".section.is-hero, section.is-hero");
+    if (!hero) return;
+
+    manchesterHeroEnquireOnly(hero);
+
+    const existing = hero.querySelector("[data-vimeo-bg-init]");
+    if (existing) {
+      decorateManchesterVimeoEl(existing);
+      return;
+    }
+
+    const media = hero.querySelector(".hero_media");
+    const bg = buildManchesterVimeoShell();
+
+    if (media && media.matches("img")) {
+      decorateManchesterPlaceholder(media);
+      media.parentNode.insertBefore(bg, media);
+      bg.classList.add("hero_media");
+      media.classList.remove("hero_media");
+      bg.append(media);
+      return;
+    }
+
+    if (media) {
+      const placeholder = media.querySelector("img");
+      decorateManchesterPlaceholder(placeholder);
+      if (placeholder) {
+        media.insertBefore(bg, placeholder);
+        bg.append(placeholder);
+      } else {
+        media.prepend(bg);
+      }
+      return;
+    }
+
+    hero.prepend(bg);
+  }
 
   function hasVimeoPlayer() {
     return (
