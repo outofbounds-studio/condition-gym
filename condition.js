@@ -275,6 +275,37 @@
     });
   }
 
+  function isTurnstileFieldKey(key) {
+    return key === "cf-turnstile-response" || key === "g-recaptcha-response";
+  }
+
+  function setCollectedField(fields, key, value) {
+    if (!key || (isTurnstileFieldKey(key) && !value)) return;
+    fields[key] = value;
+  }
+
+  function canonicalFieldAlias(input, name, dataName) {
+    const type = (input.getAttribute("type") || "").toLowerCase();
+    const tag = input.tagName.toLowerCase();
+    const blob = `${name} ${dataName} ${input.id || ""}`.toLowerCase();
+    if (isTurnstileFieldKey(name) || isTurnstileFieldKey(dataName)) return "";
+    if (type === "email" || /(^|[\s_-])email([\s_-]|$)/.test(blob)) return "Email";
+    if (type === "tel" || /(^|[\s_-])phone([\s_-]|$)/.test(blob)) return "Phone";
+    if (type === "checkbox" && /\bconsent\b/.test(blob)) return "Consent";
+    if (tag === "textarea" && /\bmessage\b/.test(blob)) return "Message";
+    if (tag === "select" && /\btopic\b/.test(blob)) return "Topic";
+    if (
+      tag === "input" &&
+      (type === "text" || type === "") &&
+      (name === "Name" ||
+        dataName === "Name" ||
+        /(^|[\s_-])name$/.test(blob.trim()))
+    ) {
+      return "Name";
+    }
+    return "";
+  }
+
   function collectWebflowFields(form) {
     const fields = {};
     form
@@ -283,29 +314,27 @@
       )
       .forEach((input, index) => {
         const type = (input.getAttribute("type") || "").toLowerCase();
-        const rawKey =
-          input.getAttribute("data-name") ||
-          input.getAttribute("name") ||
-          `Field ${index + 1}`;
-        const key = encodeURIComponent(rawKey);
+        const name = input.getAttribute("name") || "";
+        const dataName = input.getAttribute("data-name") || "";
+        const rawKey = dataName || name || `Field ${index + 1}`;
+        let value;
         if (type === "checkbox") {
-          fields[key] = input.checked;
-          return;
+          value = input.checked;
+        } else if (type === "radio") {
+          if (!input.checked) return;
+          value = input.value;
+        } else {
+          value = input.value;
+          if (typeof value === "string") value = value.trim();
         }
-        if (type === "radio") {
-          if (input.checked) fields[key] = input.value;
-          return;
+        if (isTurnstileFieldKey(rawKey) && !value) return;
+        setCollectedField(fields, rawKey, value);
+        if (name && name !== rawKey) setCollectedField(fields, name, value);
+        if (dataName && dataName !== rawKey) {
+          setCollectedField(fields, dataName, value);
         }
-        let value = input.value;
-        if (typeof value === "string") value = value.trim();
-        if (
-          (rawKey === "cf-turnstile-response" ||
-            rawKey === "g-recaptcha-response") &&
-          !value
-        ) {
-          return;
-        }
-        fields[key] = value;
+        const alias = canonicalFieldAlias(input, name, dataName);
+        if (alias) setCollectedField(fields, alias, value);
       });
     return fields;
   }
@@ -324,6 +353,56 @@
       fail.style.display = success ? "none" : "block";
       if (!success && typeof fail.focus === "function") fail.focus();
     }
+  }
+
+  function formRedirectHref(form) {
+    if (!form) return "";
+    const wrap = form.closest("div.w-form");
+    const hidden = form.querySelector(
+      'input[name="redirect"], input[name="wf-redirect"], input[data-name="Redirect"]'
+    );
+    return (
+      form.getAttribute("data-redirect") ||
+      form.getAttribute("redirect") ||
+      wrap?.getAttribute("data-redirect") ||
+      wrap?.getAttribute("redirect") ||
+      hidden?.value ||
+      ""
+    ).trim();
+  }
+
+  function navigateAfterFormSuccess(form) {
+    const raw = formRedirectHref(form);
+    if (!raw) {
+      showWebflowFormResult(form, true);
+      return;
+    }
+
+    let url;
+    try {
+      url = new URL(raw, window.location.href);
+    } catch (err) {
+      showWebflowFormResult(form, true);
+      return;
+    }
+
+    const onSite = url.origin === window.location.origin;
+    const next = onSite
+      ? `${url.pathname}${url.search}${url.hash}`
+      : url.href;
+
+    if (
+      onSite &&
+      typeof barba !== "undefined" &&
+      typeof barba.go === "function"
+    ) {
+      Promise.resolve(barba.go(next)).catch(() => {
+        window.location.assign(next);
+      });
+      return;
+    }
+
+    window.location.assign(next);
   }
 
   function jqueryFormData(form) {
@@ -355,11 +434,30 @@
     );
   }
 
+  function persistTurnstileInput(form, token) {
+    if (!form || !token) return;
+    const nodes = form.querySelectorAll(
+      "[name='cf-turnstile-response'], [name='g-recaptcha-response']"
+    );
+    if (nodes.length) {
+      nodes.forEach((el) => {
+        el.value = token;
+      });
+      return;
+    }
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = "cf-turnstile-response";
+    input.value = token;
+    form.appendChild(input);
+  }
+
   function rememberTurnstile(form, token, widgetId) {
     const data = ensureJqueryFormData(form);
     if (token) {
       form.dataset.cgTurnstileToken = token;
       if (data) data.turnstileToken = token;
+      persistTurnstileInput(form, token);
     }
     if (widgetId) {
       form.dataset.cgTurnstileWidgetId = widgetId;
@@ -370,19 +468,22 @@
   function turnstileTokenFor(form) {
     const data = jqueryFormData(form);
     const stored = data?.turnstileToken || form.dataset.cgTurnstileToken || "";
-    if (stored) return stored;
+    if (stored) {
+      persistTurnstileInput(form, stored);
+      return stored;
+    }
 
     const api = window.turnstile;
     const widgetId = turnstileWidgetIdFor(form);
-    if (api && typeof api.getResponse === "function") {
+    if (widgetId && api && typeof api.getResponse === "function") {
       try {
-        const response = widgetId ? api.getResponse(widgetId) : api.getResponse();
+        const response = api.getResponse(widgetId);
         if (response) {
           rememberTurnstile(form, response, widgetId);
           return response;
         }
       } catch (err) {
-        /* widget not live */
+        /* widget not live on this form */
       }
     }
 
@@ -399,6 +500,13 @@
     const data = jqueryFormData(form);
     if (data) data.turnstileToken = undefined;
     delete form.dataset.cgTurnstileToken;
+    form
+      .querySelectorAll("input[type='hidden'][name='cf-turnstile-response']")
+      .forEach((el) => {
+        if (!el.closest("[data-cg-turnstile], .cf-turnstile, .w-form-formrecaptcha")) {
+          el.value = "";
+        }
+      });
     if (
       widgetId &&
       window.turnstile?.reset &&
@@ -414,14 +522,20 @@
 
   function postWebflowForm(form) {
     if (form.dataset.cgSubmitting === "true") return;
+    const sitekey = form.getAttribute("data-turnstile-sitekey");
+    const token = turnstileTokenFor(form);
+    if (sitekey && !token) {
+      showWebflowFormResult(form, false);
+      return;
+    }
     form.dataset.cgSubmitting = "true";
 
     const siteId = document.documentElement.getAttribute("data-wf-site") || "";
     const endpoint = `https://webflow.com/api/v1/form/${siteId}`;
-    const token = turnstileTokenFor(form);
     const fields = collectWebflowFields(form);
     if (token) {
       fields["cf-turnstile-response"] = token;
+      fields["g-recaptcha-response"] = token;
     }
 
     const html = document.documentElement;
@@ -450,8 +564,15 @@
 
     const finish = (success) => {
       form.dataset.cgSubmitting = "false";
-      showWebflowFormResult(form, success);
-      if (!success) resetTurnstileAfterFail(form);
+      if (success) {
+        const wrap = form.closest("div.w-form");
+        const fail = wrap?.querySelector(":scope > .w-form-fail");
+        if (fail) fail.style.display = "none";
+        navigateAfterFormSuccess(form);
+        return;
+      }
+      showWebflowFormResult(form, false);
+      resetTurnstileAfterFail(form);
     };
 
     const $ = window.jQuery;
@@ -490,8 +611,10 @@
       },
       body,
     })
-      .then((res) => res.json().catch(() => ({})))
-      .then((res) => finish(Boolean(res && res.code === 200)))
+      .then(async (res) => {
+        const payloadRes = await res.json().catch(() => ({}));
+        finish(Boolean(res.ok && payloadRes && payloadRes.code === 200));
+      })
       .catch(() => finish(false));
   }
 
@@ -607,19 +730,18 @@
 
         if (formHasLiveTurnstileWidget(form)) {
           const widgetId = turnstileWidgetIdFor(form);
-          if (typeof api.getResponse === "function") {
+          if (widgetId && typeof api.getResponse === "function") {
             try {
-              const existing = widgetId
-                ? api.getResponse(widgetId)
-                : api.getResponse();
+              const existing = api.getResponse(widgetId);
               if (existing) {
                 enableWebflowSubmit(form, data, existing, widgetId);
                 return;
               }
             } catch (err) {
-              /* no live widget for this id */
+              /* no live widget for this form */
             }
           }
+          return;
         }
 
         if (form.querySelector("[data-cg-turnstile][data-widget-id]")) return;
@@ -698,9 +820,11 @@
    * Home has no form, so its webflow.*.js chunk omits the forms module and
    * Turnstile. Barba copies the form HTML only. Do not load the form-page
    * webpack chunk (it redefines window.Webflow). Own submit: preventDefault
-   * the GET, render Turnstile, wait for a token, POST to
-   * https://webflow.com/api/v1/form/{data-wf-site}. Webflow returns 422
-   * (pink .w-form-fail) without a live Turnstile token.
+   * the GET, render Turnstile onto that form, wait for a token, POST unique
+   * name + data-name fields to https://webflow.com/api/v1/form/{data-wf-site}.
+   * Webflow returns 422 (pink .w-form-fail) without a live Turnstile token.
+   * After code 200, follow the form's data-redirect / redirect (Barba on-site,
+   * location for a full URL) so Leeds and Manchester thank-you pages fire.
    */
   function initWebflowFormsAndTurnstile(data) {
     const nextHtml = data?.next?.html;
@@ -719,14 +843,9 @@
 
     ensureFormSuccessWrappers(container);
 
-    const isTransition = Boolean(data?.current?.container);
-    const formsMissing = !webflowModule("forms");
-
     return loadTurnstileScript(findTurnstileSrc(nextDoc)).then(() => {
       reinitWebflowForms();
       triggerWebflowTurnstileReady();
-
-      if (!isTransition && !formsMissing) return;
 
       const run = () => {
         injectTurnstileForWebflow();
